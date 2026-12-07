@@ -11,9 +11,8 @@ import { AnimatedShinyText } from "../ui/AnimatedShinyText";
 import ProjectHeader from "./ProjectHeader";
 import { MdClose, MdMenu } from "react-icons/md";
 
-// Mostly solid bar with a light blur: reads as a surface, not a glass effect, and keeps the page from showing
-// through while the theme reveal snapshots it on mobile.
-const glass = "rounded-2xl border border-border-studio bg-bg-studio/95 shadow-[0_4px_16px_rgba(0,0,0,0.12)] backdrop-blur-md";
+// A light frosted pane (see .nav-glass in index.css).
+const glass = "nav-glass rounded-2xl";
 // Fast settle with no overshoot; used for the menu panel and icon swap.
 const EASE = [0.22, 1, 0.36, 1] as const;
 // The menu unrolls downward from under the bar and rolls back up. Clip-path keeps text undistorted (unlike scaleY)
@@ -53,9 +52,9 @@ export default function Header({ onOpenPalette }: { onOpenPalette: () => void })
     // The sticky wrapper carries no backdrop-filter, so the menu panel (a sibling of the bar, positioned below it)
     // overlays the page instead of pushing it down, and can blur what's behind it.
     <header ref={ref} className="sticky top-3 z-50 mx-auto max-w-3xl px-5 md:px-8">
-      <div className={cn(glass, "flex h-14 items-center justify-between px-4 md:px-6")}>
+      <div className={cn(glass, "relative flex h-14 items-center justify-between px-4 md:px-6")}>
         <Link to="/" className="whitespace-nowrap font-display text-xl leading-none text-text-primary">
-          {SITE.shortName}
+          Siddharth
         </Link>
 
         <div className="hidden items-center gap-3 lg:flex">
@@ -113,7 +112,7 @@ export default function Header({ onOpenPalette }: { onOpenPalette: () => void })
           <motion.nav
             id="mobile-nav"
             aria-label="Primary"
-            className={cn(glass, "absolute inset-x-5 top-full mt-2 overflow-hidden md:inset-x-8 bg-bg-studio/95 px-4 pb-3 pt-1 lg:hidden")}
+            className={cn(glass, "absolute inset-x-5 top-full mt-2 overflow-hidden md:inset-x-8 nav-glass-menu px-4 pb-3 pt-1 lg:hidden")}
             initial={{ clipPath: SHUT }}
             animate={{ clipPath: OPEN }}
             exit={{ clipPath: SHUT, transition: { duration: 0.28, ease: [0.4, 0, 0.2, 1] } }}

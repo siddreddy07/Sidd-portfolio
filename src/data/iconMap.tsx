@@ -6,7 +6,9 @@ import {
   SiLangchain, SiGooglegemini, SiOpenai, SiHuggingface,
   SiSupabase, SiFirebase,
   SiNpm, SiStripe, SiCloudflare, SiGit, SiGithub, SiTelegram, SiNetlify,
+  SiDocker, SiLanggraph,
 } from "react-icons/si";
+import { FaAws } from "react-icons/fa";
 import {
   FiCloud, FiCpu, FiDatabase, FiCreditCard, FiShield, FiExternalLink,
   FiGitBranch, FiMousePointer, FiGlobe, FiZap, FiKey, FiUsers, FiTerminal,
@@ -73,6 +75,9 @@ const iconMap: Record<string, IconType> = {
   FiTerminal,
   SiNetlify,
   SiCloudflare,
+  SiDocker,
+  SiLanggraph,
+  FaAws,
   SiImagekit: ImageKitIcon,
 };
 

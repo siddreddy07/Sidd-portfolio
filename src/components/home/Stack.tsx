@@ -1,9 +1,64 @@
+import { Fragment, type CSSProperties } from "react";
 import { getIcon } from "../../data/iconMap";
 import { stack } from "../../data/stack";
 import { toolColors, toolIcons } from "../../data/toolIcons";
 import Section from "../ui/Section";
+import { Mark, Sentence, Word, words } from "../ui/Sentence";
 import { TextAnimate } from "../ui/TextAnimate";
-import { PopItem, PopList } from "../ui/PopList";
+
+// The stack written as sentences, in the same voice as the intro: logos sit inside the text like letters. The key
+// words carry an underline in the album colour of the song on the Spotify card (--graph).
+
+// The words around each group's tools. `key` is the part that gets the underline.
+const LEADS: Record<string, { before: string; key: string; after: string }> = {
+  Backend: { before: "On the", key: "backend", after: "I reach for" },
+  "AI & LLM": { before: "For", key: "AI work", after: "I use" },
+  Databases: { before: "My", key: "data", after: "lives in" },
+  Frontend: { before: "On the", key: "front end", after: "it's" },
+  "Cloud & Tools": { before: "And I", key: "ship", after: "with" },
+};
+
+// A tool name with its logo. Only real brand logos are shown; ideas such as RAG or JWT stay as words.
+function Tool({ name, trail }: { name: string; trail: string }) {
+  const key = toolIcons[name];
+  const Icon = key && !key.startsWith("Fi") ? getIcon(key) : null;
+  return (
+    <span className="whitespace-nowrap">
+      <Word className="tool text-text-primary transition-opacity duration-300">
+        <span className="group/tool inline-block cursor-default transition-transform duration-300 hover:-translate-y-1">
+          {Icon && (
+            <Icon
+              aria-hidden
+              className="mr-[0.22em] inline-block size-[0.78em] align-[-0.06em] transition-transform duration-300 group-hover/tool:-rotate-12 group-hover/tool:scale-125"
+              // Nudged towards the text colour so pale brand colours still show on the light theme.
+              style={{ color: toolColors[name] ? `color-mix(in srgb, ${toolColors[name]} 82%, var(--text))` : "var(--text)" } as CSSProperties}
+            />
+          )}
+          {name}
+        </span>
+      </Word>
+      {trail}
+    </span>
+  );
+}
+
+function Group({ group, items }: { group: string; items: string[] }) {
+  const lead = LEADS[group] ?? { before: "For", key: group, after: "I use" };
+
+  return (
+    <Sentence>
+      {words(lead.before)}
+      <Mark>{lead.key}</Mark>{" "}
+      {words(lead.after)}
+      {items.map((item, i) => (
+        <Fragment key={item}>
+          {i === items.length - 1 && i > 0 && words("and")}
+          <Tool name={item} trail={i === items.length - 1 ? "." : i === items.length - 2 ? "" : ","} />{" "}
+        </Fragment>
+      ))}
+    </Sentence>
+  );
+}
 
 export default function Stack() {
   return (
@@ -18,37 +73,12 @@ export default function Stack() {
         </TextAnimate>
       }
     >
-      <dl>
+      {/* Pointing at one tool quietens the others. */}
+      <div className="space-y-5 font-display text-[1.45rem] leading-[1.55] text-text-secondary sm:text-[1.9rem] md:space-y-6 [&:has(.tool:hover)_.tool:not(:hover)]:!opacity-35">
         {stack.map((g) => (
-          <div key={g.group} className="group/row grid gap-x-8 gap-y-2 border-t border-border-studio py-4 last:border-b md:py-6 md:grid-cols-[11rem_1fr]">
-            <TextAnimate
-              as="dt"
-              by="text"
-              animation="slideRight"
-              className="pt-1.5 font-mono text-xs uppercase tracking-widest text-text-secondary transition-colors group-hover/row:text-text-primary"
-            >
-              {g.group}
-            </TextAnimate>
-            <dd>
-              <PopList className="flex flex-wrap gap-1.5 sm:gap-2">
-                {g.items.map((item) => {
-                  const Icon = toolIcons[item] ? getIcon(toolIcons[item]) : null;
-                  return (
-                    <PopItem
-                      key={item}
-                      style={toolColors[item] ? ({ "--c": toolColors[item] } as React.CSSProperties) : undefined}
-                      className="group flex cursor-default items-center gap-2 border border-border-studio bg-surface-studio px-2.5 py-1 text-xs transition-[translate,border-color,box-shadow] sm:px-3 sm:py-1.5 sm:text-sm-all hover:-translate-y-0.5 hover:border-text-secondary hover:shadow-[0_8px_18px_-12px_rgba(0,0,0,0.4)]"
-                    >
-                      {Icon && <Icon size={15} aria-hidden className="text-text-secondary transition-all duration-200 group-hover:scale-125 group-hover:text-[var(--c,var(--text))]" />}
-                      {item}
-                    </PopItem>
-                  );
-                })}
-              </PopList>
-            </dd>
-          </div>
+          <Group key={g.group} group={g.group} items={g.items} />
         ))}
-      </dl>
+      </div>
     </Section>
   );
 }

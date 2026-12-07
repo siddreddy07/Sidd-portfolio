@@ -11,6 +11,7 @@ export default function Section({
   action,
   decor,
   reveal = true,
+  compact = false,
   dotted = false,
   children,
 }: {
@@ -26,6 +27,8 @@ export default function Section({
   decor?: ReactNode;
   /** Set false when the section animates its own parts. */
   reveal?: boolean;
+  /** Less space around the content, for a section that has to fit on one screen. */
+  compact?: boolean;
   /** Replace the top border with a dashed line in the album colours, with a little more space above it. */
   dotted?: boolean;
   children: ReactNode;
@@ -34,7 +37,9 @@ export default function Section({
   return (
     <section
       id={id}
-      className={`relative py-16 md:py-24 ${dotted ? "mt-6 md:mt-12" : "border-t border-border-studio"}`}
+      // The page already offsets jumps for the navbar; a compact section needs every pixel, so it adds none of its own.
+      style={compact ? { scrollMarginTop: 0 } : undefined}
+      className={`relative ${compact ? "py-6 md:py-8" : "py-16 md:py-24"} ${dotted ? "mt-6 md:mt-12" : "border-t border-border-studio"}`}
     >
       {dotted && <span aria-hidden className="album-dots pointer-events-none absolute inset-x-0 top-0 h-0.5" />}
       <Container>
@@ -53,7 +58,7 @@ export default function Section({
               {aside && <div>{aside}</div>}
             </div>
           )}
-          <div className="mt-8 md:mt-12">{children}</div>
+          <div className={compact ? "mt-4" : "mt-8 md:mt-12"}>{children}</div>
         </Wrap>
       </Container>
       {decor}

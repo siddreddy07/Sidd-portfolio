@@ -1,4 +1,8 @@
 @import "tailwindcss";
+@import "tw-animate-css";
+
+/* `dark:` follows the site's theme toggle, not the operating system. */
+@custom-variant dark (&:is([data-theme="dark"] *));
 
 /* Semantic tokens. Dark is the default; [data-theme="light"] is ready for the toggle. */
 :root {
@@ -26,6 +30,19 @@
 }
 
 @theme inline {
+  /* shadcn/ui names, pointed at the site's own tokens so its components follow both themes. */
+  --color-background: var(--bg);
+  --color-foreground: var(--text);
+  --color-primary: var(--accent);
+  --color-primary-foreground: var(--on-accent);
+  --color-secondary: var(--surface);
+  --color-secondary-foreground: var(--text);
+  --color-accent: var(--surface);
+  --color-accent-foreground: var(--text);
+  --color-border: var(--border);
+  --color-input: var(--border);
+  --color-ring: var(--text-2);
+  --color-destructive: #e5484d;
   --color-bg-studio: var(--bg);
   --color-surface-studio: var(--surface);
   --color-border-studio: var(--border);
@@ -188,19 +205,6 @@ html[data-theme-vt="active"] *::after {
   .new-ribbon::after { display: none; }
 }
 
-/* Toolkit ticker */
-@keyframes marquee {
-  to {
-    transform: translateX(-50%);
-  }
-}
-.marquee {
-  animation: marquee 45s linear infinite;
-}
-.marquee:hover {
-  animation-play-state: paused;
-}
-
 /* Thin scrollbar, accent thumb */
 ::-webkit-scrollbar {
   width: 3px;
@@ -295,55 +299,25 @@ section[id] {
   background: linear-gradient(180deg, rgb(255 255 255 / 0.5), transparent 45%);
 }
 
-/* Hero marker highlight: sweeps in left to right, then the text switches to a colour readable on it. */
-/* Text uses the theme's own text colour (light on dark, dark on light). The album colours are mixed into the page
-   colour, deeper in the dark theme and pastel in the light one, so that text stays readable on any cover. */
-.highlight {
-  --hl-mix: var(--bg);
-  --hl-amt: 40%;
-  --hl-a: var(--album-hl, #8c867e);
-  --hl-bg: color-mix(in srgb, var(--hl-a) var(--hl-amt), var(--hl-mix));
-  --hl-bg2: color-mix(in srgb, color-mix(in srgb, var(--album-hl2, var(--hl-a)) 55%, var(--hl-a)) var(--hl-amt), var(--hl-mix));
-  --hl-on: var(--text);
-  --hl-sheen: 0.12;
-  position: relative;
-  margin: 0 0.1em;
-  padding: 0 0.25em;
-  isolation: isolate;
-  white-space: nowrap;
-  color: var(--text);
-  transition: color 0.35s ease 0.3s;
+/* Navbar: a light frosted pane with no border, lifted by a soft shadow. */
+.nav-glass {
+  --pane: 72%;
+  background: color-mix(in srgb, var(--surface) var(--pane), transparent);
+  -webkit-backdrop-filter: blur(14px) saturate(140%);
+  backdrop-filter: blur(14px) saturate(140%);
+  box-shadow: 0 8px 24px -14px rgb(0 0 0 / 0.6);
 }
-.highlight::before {
-  content: "";
-  position: absolute;
-  inset: -0.08em 0;
-  z-index: -1;
-  border-radius: 0.3em;
-  background-image:
-    linear-gradient(180deg, rgb(255 255 255 / var(--hl-sheen)), rgb(255 255 255 / 0.04) 48%, transparent 52%),
-    linear-gradient(100deg, var(--hl-bg), var(--hl-bg2));
-  box-shadow:
-    inset 0 1px 0 rgb(255 255 255 / 0.4),
-    inset 0 -1px 0 rgb(0 0 0 / 0.12),
-    inset 0 0 0 1px rgb(255 255 255 / 0.08);
-  transform: scaleX(0) rotate(-1deg);
-  transform-origin: left center;
-  transition: transform 0.7s cubic-bezier(0.22, 0.8, 0.24, 1);
+:root[data-theme="light"] .nav-glass {
+  box-shadow: 0 8px 24px -16px rgb(21 20 15 / 0.35);
 }
-:root[data-theme="light"] .highlight {
-  --hl-mix: var(--surface);
-  --hl-amt: 45%;
-  --hl-sheen: 0.3;
+/* The mobile menu holds large text, so its pane is denser to stay readable. */
+.nav-glass-menu {
+  --pane: 92%;
 }
-.highlight[data-lit] {
-  color: var(--hl-on);
-}
-.highlight[data-lit]::before {
-  transform: scaleX(1) rotate(-1deg);
-}
-.highlight:hover::before {
-  filter: brightness(1.1);
+@media (prefers-reduced-transparency: reduce) {
+  .nav-glass {
+    --pane: 98%;
+  }
 }
 
 /* Search palette: frosted glass panel, and the selected row as a soft album-colour gradient. */
@@ -364,7 +338,7 @@ section[id] {
     0 24px 60px -24px rgb(21 20 15 / 0.35);
 }
 /* Album-colour liquid glass: soft gradient, slightly see-through, light sheen on the top half and a bright rim.
-   Used by the hero highlight and the search palette's selected row. */
+   Used by the search palette's selected row. */
 .album-glass {
   background-image:
     linear-gradient(180deg, rgb(255 255 255 / 0.26), rgb(255 255 255 / 0.06) 48%, transparent 52%),
@@ -515,4 +489,12 @@ section[id] {
 }
 @media (prefers-reduced-motion: reduce) {
   .footer-gradient { animation-duration: 21s; }
+}
+
+/* Experience records: grooves plus two soft glints that show the disc turning. */
+.vinyl {
+  background:
+    conic-gradient(from 20deg, transparent, rgb(255 255 255 / 0.14) 30deg, transparent 70deg, transparent 180deg, rgb(255 255 255 / 0.1) 210deg, transparent 250deg),
+    repeating-radial-gradient(circle at center, #0d0d0d 0 2px, #1d1d1d 2px 3px);
+  box-shadow: 0 0 0 1px rgb(255 255 255 / 0.1), 0 10px 24px -10px rgb(0 0 0 / 0.6);
 }

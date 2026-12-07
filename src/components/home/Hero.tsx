@@ -1,18 +1,15 @@
 import { useEffect, useState } from "react";
 import { motion, useReducedMotion, type Variants } from "motion/react";
 import { FaLinkedinIn } from "react-icons/fa";
-import { FiFileText, FiMail, FiMapPin, FiRepeat } from "react-icons/fi";
-import { SiGithub, SiX } from "react-icons/si";
-import { NPM_PACKAGE_COUNT, SITE } from "../../config/site";
-import { experience, projects } from "../../data";
-import { useActivity } from "../../lib/github";
-import { useAlbumAccent, useAlbumColors, useNowPlaying } from "../../lib/spotify";
+import { FiCode, FiMail, FiMapPin, FiRepeat } from "react-icons/fi";
+import { SiGithub, SiNodedotjs, SiSpotify, SiX } from "react-icons/si";
+import type { IconType } from "react-icons";
+import { SITE } from "../../config/site";
+import { useAlbumAccent, useAlbumColors, useNowPlaying, type Track } from "../../lib/spotify";
 import Container from "../ui/Container";
-import SectionLink from "../ui/SectionLink";
 import Tooltip from "../ui/Tooltip";
-import NowPlaying, { NowPlayingButton } from "./NowPlaying";
-
-const internships = experience.filter((e) => e.type === "INTERNSHIP").length;
+import { Popover, PopoverContent, PopoverTrigger } from "../ui/shadcn/popover";
+import NowPlaying from "./NowPlaying";
 
 function useIstTime() {
   const read = () => new Date().toLocaleTimeString("en-US", { timeZone: "Asia/Kolkata", hour: "numeric", minute: "2-digit" });
@@ -30,115 +27,134 @@ const item: Variants = {
   show: { opacity: 1, y: 0, transition: { duration: 0.45, ease: "easeOut" } },
 };
 
-const socials = [
+// One word of the intro sentence; they surface one after another.
+const word: Variants = {
+  hidden: { opacity: 0, y: "0.4em", filter: "blur(8px)" },
+  show: { opacity: 1, y: 0, filter: "blur(0px)", transition: { duration: 0.5, ease: [0.22, 1, 0.36, 1] } },
+};
+
+function Words({ children, className }: { children: string; className?: string }) {
+  return (
+    <>
+      {children.split(" ").map((w, i) => (
+        <span key={i}>
+          <motion.span variants={word} className={`inline-block ${className ?? ""}`}>
+            {w}
+          </motion.span>{" "}
+        </span>
+      ))}
+    </>
+  );
+}
+
+// A small coloured tile set into the sentence like a letter. It drops in with a spin and wiggles on hover.
+function Tile({ Icon, color, tilt, ink = "#fff" }: { Icon: IconType; color: string; tilt: number; ink?: string }) {
+  return (
+    <motion.span
+      aria-hidden
+      variants={{
+        hidden: { opacity: 0, scale: 0, rotate: tilt - 120 },
+        show: { opacity: 1, scale: 1, rotate: tilt, transition: { type: "spring", stiffness: 260, damping: 15 } },
+      }}
+      whileHover={{ scale: 1.2, rotate: -tilt, transition: { type: "spring", stiffness: 400, damping: 10 } }}
+      className="mx-[0.08em] inline-grid size-[0.92em] place-items-center rounded-[0.22em] align-[-0.1em]"
+      style={{ backgroundColor: color, color: ink }}
+    >
+      <Icon className="size-[0.56em]" />
+    </motion.span>
+  );
+}
+
+// The portrait, set into the first line. Click to turn it over to the black and white one.
+function Portrait() {
+  const [flipped, setFlipped] = useState(false);
+  const face = "absolute inset-0 size-full rounded-[0.18em] object-cover [backface-visibility:hidden]";
+
+  return (
+    <motion.button
+      type="button"
+      onClick={() => setFlipped((v) => !v)}
+      aria-pressed={flipped}
+      aria-label={flipped ? "Show the current photo" : "Show the black and white photo"}
+      title="Click to flip"
+      variants={{
+        hidden: { opacity: 0, scale: 0.4, rotate: 12 },
+        show: { opacity: 1, scale: 1, rotate: -4, transition: { type: "spring", stiffness: 200, damping: 14 } },
+      }}
+      whileHover={{ rotate: 3, scale: 1.12 }}
+      whileTap={{ scale: 0.95 }}
+      className="group relative mx-[0.1em] -my-[0.35em] inline-block h-[1.6em] w-[1.3em] align-middle [perspective:500px]"
+    >
+      <motion.span
+        className="absolute inset-0 [transform-style:preserve-3d]"
+        animate={{ rotateY: flipped ? 180 : 0 }}
+        transition={{ type: "spring", stiffness: 160, damping: 18 }}
+      >
+        <img src="/DP.jpeg" alt="" width={64} height={80} className={face} />
+        <img src="/profile-bw.jpg" alt="" width={64} height={80} className={`${face} [transform:rotateY(180deg)]`} />
+      </motion.span>
+      <span aria-hidden className="absolute -bottom-1.5 -right-1.5 grid size-5 place-items-center rounded-full bg-text-primary text-bg-studio">
+        <FiRepeat size={10} className="transition-transform duration-300 group-hover:rotate-180" />
+      </span>
+    </motion.button>
+  );
+}
+
+const links = [
   { label: "GitHub", href: SITE.github, Icon: SiGithub },
   { label: "LinkedIn", href: SITE.linkedin, Icon: FaLinkedinIn },
   { label: "X", href: SITE.x, Icon: SiX },
-  { label: "Resume", href: SITE.resume, Icon: FiFileText },
+  { label: "Email", href: `mailto:${SITE.email}`, Icon: FiMail },
 ];
 
-function Socials({ className }: { className?: string }) {
+// Spotify sits at the end of the row; the song card opens in a popover.
+function Spotify({ track }: { track: Track }) {
+  const label = track.playing ? "Now playing on Spotify" : "Last played on Spotify";
   return (
-    <div className={className}>
-      {socials.map(({ label, href, Icon }) => (
-        <a
-          key={label}
-          href={href}
-          target="_blank"
-          rel="noreferrer"
-          aria-label={label}
-          className="group relative grid size-10 place-items-center rounded-lg text-text-secondary transition-all duration-200 hover:-translate-y-0.5 hover:bg-surface-studio hover:text-text-primary"
-        >
-          <Icon size={17} aria-hidden />
-          <Tooltip label={label} />
-        </a>
-      ))}
-    </div>
-  );
-}
-
-// Starts on DP.jpeg; the small button swaps to the profile-bw portrait.
-function Avatar() {
-  const [now, setNow] = useState(true);
-  const showNow = now;
-
-  return (
-    <div className="relative shrink-0">
-      <div className="size-14 overflow-hidden rounded-xl border border-border-studio bg-surface-studio transition-transform duration-300 hover:scale-105 sm:size-20">
-        <div className="relative size-full overflow-hidden">
-          <img
-            src="/profile-bw.jpg"
-            alt={SITE.name}
-            width={80}
-            height={80}
-            className={`absolute inset-0 size-full object-cover transition-opacity duration-300 ${showNow ? "opacity-0" : "opacity-100"}`}
-          />
-          <img
-            src="/DP.jpeg"
-            alt=""
-            aria-hidden
-            width={80}
-            height={80}
-            className={`absolute inset-0 size-full object-cover transition-opacity duration-300 ${showNow ? "opacity-100" : "opacity-0"}`}
-          />
-        </div>
-      </div>
-      <button
-        type="button"
-        onClick={() => setNow((v) => !v)}
-        aria-pressed={showNow}
-        aria-label={showNow ? "Show the black and white photo" : "Show the current photo"}
-        title={showNow ? "Black & white" : "Current photo"}
-        className="group absolute -bottom-1.5 -right-1.5 grid size-6 place-items-center rounded-full border border-border-studio bg-bg-studio text-text-secondary shadow-sm transition-all duration-200 hover:scale-110 hover:text-text-primary active:scale-90"
+    <Popover>
+      <PopoverTrigger
+        aria-label={label}
+        className="group relative grid size-10 cursor-pointer place-items-center rounded-lg text-[#1db954] transition-all duration-200 hover:-translate-y-0.5 hover:bg-surface-studio active:scale-90 data-[state=open]:bg-surface-studio data-[state=open]:[&>span]:hidden"
       >
-        <FiRepeat size={12} aria-hidden className="transition-transform duration-300 group-hover:rotate-180" />
-      </button>
-    </div>
+        <SiSpotify size={18} aria-hidden />
+        <Tooltip label={track.playing ? "Now playing" : "Last played"} />
+      </PopoverTrigger>
+      <PopoverContent sideOffset={8} collisionPadding={16} className="w-60 border-0 bg-transparent p-0 shadow-none">
+        <NowPlaying track={track} />
+      </PopoverContent>
+    </Popover>
   );
 }
 
-function Ticker({ items }: { items: { bold: string; rest: string }[] }) {
-  const row = (hidden: boolean) => (
-    <ul className="flex shrink-0 items-center" aria-hidden={hidden || undefined}>
-      {items.map((it) => (
-        <li key={it.bold + it.rest} className="flex items-center whitespace-nowrap text-sm text-text-secondary">
-          <span className="px-5 text-text-secondary/60" aria-hidden>✦</span>
-          <span>
-            <b className="font-semibold text-text-primary">{it.bold}</b> {it.rest}
-          </span>
+function Links({ track }: { track: Track | null }) {
+  return (
+    <ul className="flex justify-center gap-1">
+      {links.map(({ label, href, Icon }) => (
+        <li key={label}>
+          <a
+            href={href}
+            target={href.startsWith("mailto:") ? undefined : "_blank"}
+            rel="noreferrer"
+            aria-label={label}
+            className="group relative grid size-10 place-items-center rounded-lg text-text-secondary transition-all duration-200 hover:-translate-y-0.5 hover:bg-surface-studio hover:text-text-primary"
+          >
+            <Icon size={17} aria-hidden />
+            <Tooltip label={label} />
+          </a>
         </li>
       ))}
+      {track && (
+        <li>
+          <Spotify track={track} />
+        </li>
+      )}
     </ul>
-  );
-  return (
-    <div className="w-full overflow-hidden">
-      <div className="marquee flex w-max">
-        {row(false)}
-        {row(true)}
-      </div>
-    </div>
-  );
-}
-
-// Marker-style highlight that sweeps in shortly after load. Colour follows the album art (see useAlbumAccent),
-// toned into the page colour so the theme text colour reads on it; a neutral grey until then.
-function Highlight({ href, children }: { href: string; children: React.ReactNode }) {
-  const [lit, setLit] = useState(false);
-  useEffect(() => {
-    const id = setTimeout(() => setLit(true), 1100);
-    return () => clearTimeout(id);
-  }, []);
-  return (
-    <a href={href} target="_blank" rel="noreferrer" data-lit={lit || undefined} className="highlight font-medium">
-      {children}
-    </a>
   );
 }
 
 export default function Hero() {
   const time = useIstTime();
   const reduce = useReducedMotion();
-  const activity = useActivity();
   const track = useNowPlaying();
   // The graph only takes the album colour for real Spotify data; it stays green on the demo song.
   useAlbumAccent(useAlbumColors(track && !track.demo ? track.image : null));
@@ -147,89 +163,42 @@ export default function Hero() {
   useEffect(() => {
     document.documentElement.toggleAttribute("data-spotify-playing", playing);
   }, [playing]);
-  const total = activity.status === "ready" ? activity.data?.total : undefined;
-
-  const facts = [
-    { bold: String(projects.length), rest: "projects shipped" },
-    { bold: String(internships), rest: "internships" },
-    { bold: String(NPM_PACKAGE_COUNT), rest: "packages on npm" },
-    ...(total !== undefined ? [{ bold: String(total), rest: "contributions in the last year" }] : []),
-    { bold: "50%", rest: "fewer DB round trips at reaidy.io" },
-  ];
 
   return (
-    <section className="pb-16 pt-10 md:pb-24 md:pt-14">
-      <Container>
-        <motion.div className="flex flex-col items-start text-left" initial={reduce ? false : "hidden"} animate="show" transition={{ staggerChildren: 0.08 }}>
-          <motion.div variants={item} className="flex w-full items-center gap-4">
-            <Avatar />
-            <div className="min-w-0">
-              <div className="flex items-center gap-1">
-                <h1 className="text-xl font-semibold leading-tight tracking-tight sm:text-2xl">{SITE.name}</h1>
-                <NowPlayingButton track={track} className="lg:hidden" />
-              </div>
-              <p className="mt-1.5 hidden font-mono text-[11px] uppercase tracking-widest text-text-secondary sm:block">Full stack developer · Backend · AI</p>
-              <p className="mt-1.5 flex items-center gap-1.5 font-mono text-[11px] uppercase tracking-widest text-text-secondary">
-                <FiMapPin aria-hidden /> {SITE.location}
-                {time && <> · {time} IST</>}
-              </p>
-            </div>
-            <div className="ml-auto flex shrink-0 flex-col items-end gap-2">
-              <div className="flex items-center gap-1">
-                <Socials className="hidden items-center gap-1 sm:flex" />
-              </div>
-
-              <div className="hidden lg:block">
-                <NowPlaying track={track} />
-              </div>
-            </div>
-          </motion.div>
-
-          <motion.h2 variants={item} className="mt-6 max-w-3xl font-display text-[1.9rem] leading-[1.1] text-text-secondary sm:text-5xl md:mt-10 md:text-6xl">
-            I build{" "}
-            <em className="relative whitespace-nowrap font-semibold italic text-text-primary">
-              backend systems
-              <motion.span
-                aria-hidden
-                className="absolute inset-x-0 -bottom-0.5 h-px origin-left bg-text-primary"
-                initial={reduce ? false : { scaleX: 0 }}
-                animate={{ scaleX: 1 }}
-                transition={{ duration: 0.7, delay: 0.7, ease: "easeOut" }}
-              />
-            </em>{" "}
-            and the AI products that run on them.
-          </motion.h2>
-
-          <motion.p variants={item} className="mt-4 max-w-2xl text-sm leading-relaxed text-text-secondary sm:text-base">
-            I'm Siddharth, a <span className="text-text-primary">full-stack developer who likes backend work most</span>. <span className="hidden sm:inline">
-              {" "}I've done two internships, built <Highlight href="https://bsdk.siddharthreddy627.workers.dev/">BSDK</Highlight> (a chat SDK you can install from npm), and I'm looking for my first full-time role. Reach me at{" "}
-              <a href={`mailto:${SITE.email}`} className="whitespace-nowrap text-text-primary underline underline-offset-4 transition-opacity hover:opacity-70">
-                {SITE.email}
-              </a>
-              .
-            </span>
+    // A full first screen with the intro in its exact middle; the bottom padding offsets the navbar above.
+    <section className="relative isolate flex min-h-[calc(100svh-3.5rem)] flex-col justify-center pb-14">
+      <Container className="w-full">
+        <motion.div className="flex flex-col items-center text-center" initial={reduce ? false : "hidden"} animate="show" transition={{ staggerChildren: 0.08 }}>
+          <motion.p variants={item} className="flex items-center gap-1.5 font-mono text-[11px] uppercase tracking-widest text-text-secondary">
+            <FiMapPin aria-hidden /> {SITE.location}
+            {time && <> · {time} IST</>}
           </motion.p>
 
-          <motion.div variants={item} className="mt-6 flex flex-wrap items-center gap-3">
-            <SectionLink
-              id="work"
-              className="group inline-flex items-center gap-2 rounded-xl bg-accent-lime px-5 py-3 text-sm font-medium text-on-accent transition-transform duration-200 hover:-translate-y-0.5 active:scale-95"
-            >
-              <p className="hidden md:block">See what I've made</p> 
-              <p className="block md:hidden">Work</p> 
-              <span aria-hidden className="transition-transform duration-200 group-hover:translate-x-1">→</span>
-            </SectionLink>
-            <a
-              href={`mailto:${SITE.email}`}
-              className="group inline-flex items-center gap-2 rounded-xl border border-border-studio px-5 py-3 text-sm font-medium transition-all duration-200 hover:-translate-y-0.5 hover:border-text-secondary active:scale-95"
-            >
-              <FiMail aria-hidden className="transition-transform duration-200 group-hover:-rotate-12 group-hover:scale-110" />
-              Get in touch
-            </a>
-          </motion.div>
+          <motion.h1
+            variants={{ hidden: {}, show: { transition: { staggerChildren: 0.04, delayChildren: 0.1 } } }}
+            className="mt-5 text-balance font-display text-[2.25rem] leading-[1.4] text-text-secondary sm:text-[3.25rem] sm:leading-[1.35]"
+          >
+            <Words className="text-text-primary">I'm Siddharth</Words>
+            <Portrait />
+            <Words>, a</Words>
+            <Words className="text-text-primary">full-stack</Words>
+            {/* Each icon is glued to its word so it never wraps onto a line by itself. */}
+            <span className="whitespace-nowrap">
+              <motion.span variants={word} className="inline-block text-text-primary">
+                developer
+              </motion.span>
+              <Tile Icon={FiCode} color="#8250df" tilt={8} />
+            </span>{" "}
+            <Words>who likes</Words>
+            <span className="whitespace-nowrap">
+              <Words className="text-text-primary">backend</Words>
+              <Tile Icon={SiNodedotjs} color="#3f9142" tilt={-8} />
+            </span>{" "}
+            <Words>work most.</Words>
+          </motion.h1>
 
-          <motion.div variants={item} className="mt-8 hidden w-full lg:mt-10 lg:flex">
-            <Ticker items={facts} />
+          <motion.div variants={item} className="mt-6">
+            <Links track={track} />
           </motion.div>
         </motion.div>
       </Container>
