@@ -1,5 +1,5 @@
 export const SITE = {
-  url: "https://siddharth-portfolio-delta.vercel.app",
+  url: "https://siddharth-reddy.cv",
   name: "N Siddharth Reddy",
   shortName: "Siddharth Reddy",
   role: "Full Stack Developer — Backend & AI Applications",

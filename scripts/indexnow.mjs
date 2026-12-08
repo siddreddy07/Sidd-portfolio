@@ -1,7 +1,7 @@
 // Tells Bing (which powers ChatGPT search), Yandex, Seznam and other IndexNow engines that the site's pages
 // changed, so they recrawl now instead of in weeks. Run after a production deploy: node scripts/indexnow.mjs
 // The key is public by design: it must be served at /<key>.txt (public/296dccfa….txt) to prove site ownership.
-const SITE = "https://siddharth-portfolio-delta.vercel.app";
+const SITE = "https://siddharth-reddy.cv";
 const KEY = "296dccfa63bd9f4d5904df597ecfe7dc";
 
 const sitemap = await fetch(`${SITE}/sitemap.xml`).then((r) => r.text());

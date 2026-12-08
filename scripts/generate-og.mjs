@@ -72,7 +72,7 @@ const page = ({ eyebrow, title, sub, chips = [], side, cls = "", pill = "" }) =>
 <div class="wrap">
   <div class="brand"><span class="dot"></span>N Siddharth Reddy</div>
   <div class="mid ${cls}"><div class="copy"><div class="eyebrow">${esc(eyebrow)}</div><h1>${title}</h1>${sub ? `<p class="sub">${esc(sub)}</p>` : ""}${pill ? `<div class="pill"><i></i>${esc(pill)}</div>` : ""}</div>${side ?? ""}</div>
-  <div class="foot"><div class="chips">${chips.map((c) => `<span class="chip">${esc(c)}</span>`).join("")}</div><div class="url">siddharth-portfolio-delta.vercel.app</div></div>
+  <div class="foot"><div class="chips">${chips.map((c) => `<span class="chip">${esc(c)}</span>`).join("")}</div><div class="url">siddharth-reddy.cv</div></div>
 </div></body>`;
 
 const jobs = [
@@ -87,7 +87,7 @@ const jobs = [
     <p class="intro">I'm Siddharth, a <b>full-stack developer who likes backend work most</b>. Two internships, <b>BSDK</b> on npm, and I'm looking for my first full-time role.</p>
     <span class="btn">See what I've made →</span>
   </div>
-  <div class="foot"><div></div><div class="url">siddharth-portfolio-delta.vercel.app</div></div>
+  <div class="foot"><div></div><div class="url">siddharth-reddy.cv</div></div>
 </div></body>`,
   ],
   [
