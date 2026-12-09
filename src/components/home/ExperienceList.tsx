@@ -15,16 +15,52 @@ const records = [...experience.filter((e) => e.type === "INTERNSHIP"), ...experi
 const HL = "var(--album-hl, #8c867e)";
 const HL2 = "color-mix(in srgb, var(--album-hl2, #6b665e) 60%, var(--album-hl, #8c867e))";
 
-// Sleeve art, one per record, drawn in the sleeve's text colour.
+// Sleeve art, one per record, drawn in the sleeve's text colour and themed on the work.
+function Person({ x, y, s = 1 }: { x: number; y: number; s?: number }) {
+  return (
+    <g transform={`translate(${x} ${y}) scale(${s})`}>
+      <circle cx={0} cy={-4} r={4} />
+      <path d="M-7 8a7 7 0 0 1 14 0z" />
+    </g>
+  );
+}
+
 function Art({ index }: { index: number }) {
   return (
-    <svg aria-hidden viewBox="0 0 100 100" className="absolute inset-0 size-full opacity-35" fill="currentColor">
-      {index === 0 && // blocks, like endpoints slotting into an API
-        [0, 1, 2, 3, 4, 5].map((i) => <rect key={i} x={46 + (i % 2) * 22} y={10 + Math.floor(i / 2) * 18} width={18} height={14} rx={3} />)}
-      {index === 1 && // a leaderboard
-        [22, 38, 30, 54].map((h, i) => <rect key={i} x={42 + i * 14} y={64 - h} width={10} height={h} rx={3} />)}
-      {index > 1 && // rings
-        [10, 20, 30, 40].map((r) => <circle key={r} cx={80} cy={20} r={r} fill="none" stroke="currentColor" strokeWidth={2.5} />)}
+    <svg aria-hidden viewBox="0 0 100 100" className="absolute right-1 top-1 size-[58%] opacity-40" fill="currentColor">
+      {index === 0 && ( // HRMS: an org chart of people
+        <>
+          <g stroke="currentColor" strokeWidth={1.8} fill="none">
+            <path d="M50 24v8M20 40v-8h60v8M50 32v8" />
+          </g>
+          <Person x={50} y={20} s={1.3} />
+          <Person x={20} y={50} />
+          <Person x={50} y={50} />
+          <Person x={80} y={50} />
+        </>
+      )}
+      {index === 1 && ( // leaderboard: a podium with a crown
+        <>
+          <path d="M40 8l4 6 6-8 6 8 4-6-2 12H42z" />
+          <rect x={10} y={46} width={24} height={30} rx={2} />
+          <rect x={38} y={30} width={24} height={46} rx={2} />
+          <rect x={66} y={56} width={24} height={20} rx={2} />
+          <g fill="none" stroke="currentColor" strokeWidth={2} opacity={0.7}>
+            <path d="M14 52h16M42 36h16M70 62h16" />
+          </g>
+        </>
+      )}
+      {index > 1 && ( // university: columns, pediment and a mortarboard
+        <>
+          <path d="M50 8L12 26h76z" />
+          <rect x={14} y={29} width={72} height={4} />
+          {[20, 36, 52, 68].map((x) => (
+            <rect key={x} x={x} y={36} width={8} height={28} rx={1} />
+          ))}
+          <rect x={10} y={67} width={80} height={5} />
+          <rect x={5} y={74} width={90} height={5} />
+        </>
+      )}
     </svg>
   );
 }
@@ -149,10 +185,15 @@ export default function ExperienceList() {
 
     const update = () => {
       frame = 0;
+      // Stick at the usual step, or higher when the card is taller than the screen so its bottom stays reachable.
+      items.forEach((li, i) => {
+        const stick = parseFloat(getComputedStyle(document.documentElement).fontSize) * (window.innerWidth < 768 ? 5 + i * 0.6 : 5.5 + i * 0.9);
+        li.style.top = `${Math.min(stick, window.innerHeight - li.offsetHeight - 16)}px`;
+      });
       items.forEach((li, i) => {
         const next = items[i + 1];
         let covered = 0;
-        if (next && getComputedStyle(li).position === "sticky") {
+        if (next) {
           const gap = next.getBoundingClientRect().top - li.getBoundingClientRect().top;
           covered = gsap.utils.clamp(0, 1, 1 - gap / li.offsetHeight);
         }
@@ -180,9 +221,9 @@ export default function ExperienceList() {
         {records.map((entry, i) => (
           <li
             key={entry.role}
-            // Sticks only on screens tall enough to hold a whole card; each stops a step lower than the one before.
-            className="top-[var(--stick)] [@media(min-height:700px)]:sticky"
-            style={{ "--stick": `${5.5 + i * 0.9}rem` } as React.CSSProperties}
+            // Each card sticks a step lower than the one before (top is set in the effect, this is the first-paint value).
+            className="sticky"
+            style={{ top: `${5.5 + i * 0.9}rem` }}
           >
             <RecordCard entry={entry} index={i} />
           </li>
