@@ -16,8 +16,9 @@ export interface PageMeta {
 }
 
 export const absUrl = (path: string) => (path === "/" ? SITE.url : `${SITE.url}${path}`);
-/** One share image for every page, rendered by scripts/generate-og.mjs. */
-export const OG_IMAGE = `${SITE.url}/og.png`;
+/** One share image for every page, rendered by scripts/generate-og.mjs.
+ *  Social sites cache it by URL, so bump `v` whenever the image changes. */
+export const OG_IMAGE = `${SITE.url}/og.png?v=2`;
 
 // Cut at a word boundary so search snippets don't end mid-word.
 const clip = (s: string, n = 158) => (s.length <= n ? s : `${s.slice(0, s.lastIndexOf(" ", n - 1))}…`);
