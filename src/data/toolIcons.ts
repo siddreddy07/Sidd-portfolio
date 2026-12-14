@@ -1,6 +1,11 @@
 // Maps tool names (resume skills + project stacks) to keys in iconMap. Names without an icon render text only.
 export const toolIcons: Record<string, string> = {
   "Node.js": "SiNodedotjs",
+  "TypeScript": "SiTypescript",
+  "MCP SDK": "SiModelcontextprotocol",
+  "Playwright": "FiMousePointer",
+  "sharp": "SiSharp",
+  "ffmpeg": "SiFfmpeg",
   "Express": "SiExpress",
   "Express.js": "SiExpress",
   "MongoDB": "SiMongodb",
@@ -42,6 +47,9 @@ export const toolIcons: Record<string, string> = {
 // Brand colours, shown on hover. Tools without an entry (black/white logos) keep the text colour.
 export const toolColors: Record<string, string> = {
   "Node.js": "#5FA04E",
+  "TypeScript": "#3178C6",
+  "ffmpeg": "#007808",
+  "sharp": "#99CC00",
   "MongoDB": "#47A248",
   "PostgreSQL": "#4169E1",
   "MySQL": "#4479A1",

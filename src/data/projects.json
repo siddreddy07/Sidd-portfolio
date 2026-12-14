@@ -1,8 +1,80 @@
 {
-  "_comment": "Top 3 projects display on homepage (ProjectsSection). All 9 show on /projects page. Projects also show in archive with filtering and detail views.",
+  "_comment": "Top 4 projects display on homepage (ProjectsSection). All 10 show on /projects page. Projects also show in archive with filtering and detail views.",
   "projects": [
     {
       "num": "01",
+      "slug": "shipshot",
+      "newUntil": "2027-01-04",
+      "name": "shipshot",
+      "desc": "Don't want to write posts about your work yourself? Ask your coding agent, and shipshot helps it write one for X or LinkedIn.",
+      "descriptor": "A tool for coding agents that writes a post about what you just built",
+      "tags": [
+        "TypeScript",
+        "MCP SDK",
+        "Playwright",
+        "sharp",
+        "ffmpeg",
+        "Next.js"
+      ],
+      "tagIcons": [
+        "SiTypescript",
+        "SiModelcontextprotocol",
+        "FiMousePointer",
+        "SiSharp",
+        "SiFfmpeg",
+        "SiNextdotjs"
+      ],
+      "npmPackage": "shipshot",
+      "typePill": "MCP SERVER",
+      "type": "CLI Tools",
+      "year": "2026",
+      "specs": [
+        {
+          "label": "What it does",
+          "value": "Writes a post about what you just built, through your coding agent"
+        },
+        {
+          "label": "How to use",
+          "value": "Tell your agent: use shipshot and write my post"
+        },
+        {
+          "label": "Screenshots",
+          "value": "It takes pictures of your running app to go with the post"
+        },
+        {
+          "label": "You get",
+          "value": "Drafts for X and LinkedIn with copy buttons. You post them yourself"
+        },
+        {
+          "label": "Cost",
+          "value": "Free and open source, with no extra API key"
+        }
+      ],
+      "overview": "Posting while you build means taking screenshots, remembering what changed and writing it up, again and again. With shipshot you ask your coding agent to \"use shipshot and write my post\". It reads what changed in your code since the last run, takes pictures of your running app, and your agent writes the post. A preview page opens with copy buttons, and you post it yourself.\n\nshipshot only makes drafts and has no AI of its own: your coding agent writes the words. It needs Node 24+ and git. It is tested with Claude Code; setup for Codex, OpenCode, Kimi Code and Cursor comes from their docs and is untested. Pictures are taken at desktop width, so a phone-only change can be missed. MIT licensed.",
+      "links": [
+        {
+          "label": "Live Site",
+          "url": "https://shipshot-sigma.vercel.app",
+          "icon": "SiVercel"
+        },
+        {
+          "label": "npm",
+          "url": "https://www.npmjs.com/package/shipshot",
+          "icon": "SiNpm"
+        },
+        {
+          "label": "GitHub",
+          "url": "https://github.com/siddreddy07/shipshot",
+          "icon": "SiGithub"
+        }
+      ],
+      "thumbnail": {
+        "type": "video",
+        "url": "https://res.cloudinary.com/dtgf2auzt/video/upload/v1797264019/master-v4_xmayde.mp4"
+      }
+    },
+    {
+      "num": "02",
       "slug": "bolbhai",
       "newUntil": "2026-12-07",
       "name": "BolBhai",
@@ -57,7 +129,7 @@
       }
     },
     {
-      "num": "02",
+      "num": "03",
       "slug": "formly",
       "newUntil": "2026-11-18",
       "name": "Formly",
@@ -116,7 +188,7 @@
       }
     },
     {
-      "num": "03",
+      "num": "04",
       "slug": "bsdk",
       "name": "BSDK",
       "desc": "A Chat SDK for AI-native websites. Drop in a branded chat widget (@bsdk/ui), run the AI flow server-side (@bsdk/server), and manage bots & knowledge from a dashboard. Live now.",
@@ -183,7 +255,7 @@
       }
     },
     {
-      "num": "04",
+      "num": "05",
       "slug": "mew-claw",
       "name": "Mew-Claw",
       "desc": "Want to control your entire PC from your phone? Send a message on Telegram, this AI agent runs commands, edits files, searches the web & does it all for you.",
@@ -237,7 +309,7 @@
       }
     },
     {
-      "num": "05",
+      "num": "06",
       "slug": "auto-browse",
       "name": "Auto Browse",
       "desc": "AI-powered browser automation platform that executes real browser tasks from natural language using autonomous agents, visual workflows & cloud browser sessions.",
@@ -304,7 +376,7 @@
       }
     },
     {
-      "num": "06",
+      "num": "07",
       "slug": "shraddha-media",
       "name": "Shraddha Media",
       "desc": "Ever wanted a news site that just works? Full CMS with secure logins, role-based access & auto SEO ready for real traffic.",
@@ -363,7 +435,7 @@
       }
     },
     {
-      "num": "07",
+      "num": "08",
       "slug": "db-smash",
       "name": "dbSmash",
       "desc": "Tired of setting up databases by hand? Just tell this CLI what your app does, it'll design the schema, visualize it & spin everything up for you. Available on npm.",
@@ -432,7 +504,7 @@
       }
     },
     {
-      "num": "08",
+      "num": "09",
       "slug": "hook-lens",
       "name": "HookLens",
       "desc": "Webhook capture & mimic engine",
@@ -498,7 +570,7 @@
       }
     },
     {
-      "num": "09",
+      "num": "10",
       "slug": "smart-voter",
       "name": "Smart Voter System",
       "desc": "IoT-based group project — biometric voting system (Web Lead)",
