@@ -1,10 +1,12 @@
-import { useEffect, useState, type ReactNode } from "react";
+import { Fragment, useEffect, useState, type ReactNode } from "react";
 import { motion, useAnimationControls, useReducedMotion } from "motion/react";
 import { FaLinkedinIn } from "react-icons/fa";
 import { FiCheck, FiCopy } from "react-icons/fi";
 import { SiGithub, SiX } from "react-icons/si";
 import { SITE } from "../../config/site";
 import Section from "../ui/Section";
+import { XMAS } from "../../lib/season";
+import SnowText from "../season/SnowText";
 
 // The page ends like an episode: "To be continued", then a clapperboard for the next scene with the ways to reach me
 // chalked on it. The clapper snaps shut as it comes into view, and again when you act on the email. No album colours.
@@ -17,6 +19,8 @@ const profiles = [
 
 const STRIPES = "h-8 bg-[repeating-linear-gradient(115deg,#f4f1ea_0_26px,#141312_26px_52px)] sm:h-10";
 
+const Snow = XMAS ? SnowText : Fragment;
+
 // The three dots arrive one at a time, like a line left hanging.
 function ToBeContinued() {
   const reduce = useReducedMotion();
@@ -28,12 +32,14 @@ function ToBeContinued() {
       viewport={{ once: false, amount: 1 }}
       transition={{ delayChildren: 0.3, staggerChildren: 0.35 }}
     >
-      To be continued
-      {[0, 1, 2].map((i) => (
-        <motion.span key={i} variants={{ hidden: { opacity: 0 }, show: { opacity: 1, transition: { duration: 0.3 } } }}>
-          .
-        </motion.span>
-      ))}
+      <Snow>
+        To be continued
+        {[0, 1, 2].map((i) => (
+          <motion.span key={i} variants={{ hidden: { opacity: 0 }, show: { opacity: 1, transition: { duration: 0.3 } } }}>
+            .
+          </motion.span>
+        ))}
+      </Snow>
     </motion.h2>
   );
 }
@@ -152,7 +158,7 @@ export default function Contact() {
     <Section id="contact" index="06" label="Contact" dotted compact decor={<Mascot />}>
       <div className="mb-20 flex flex-col items-center pt-4 text-center md:mb-12">
         <ToBeContinued />
-        <p className="mb-14 mt-2 text-sm text-text-secondary">The next episode could be with your team.</p>
+        <p className="mb-14 mt-2 text-sm text-text-secondary">{XMAS ? "Merry Christmas. The next episode could be with your team." : "The next episode could be with your team."}</p>
         <Clapperboard />
       </div>
     </Section>

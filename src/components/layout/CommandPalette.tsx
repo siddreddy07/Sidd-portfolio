@@ -6,6 +6,8 @@ import { SITE } from "../../config/site";
 import { projects } from "../../data";
 import { useTheme } from "../../lib/theme";
 import { cn } from "../../lib/utils";
+import { XMAS } from "../../lib/season";
+import { FLAKE_ARM } from "../season/flake";
 
 interface Cmd {
   id: string;
@@ -180,6 +182,12 @@ export default function CommandPalette({
               transition: { duration: 0.18, ease: [0.4, 0, 1, 1] },
             }}
           >
+            {XMAS && (
+              // Snow lying along the top of the panel, with icicles under it.
+              <svg aria-hidden viewBox="0 0 576 22" preserveAspectRatio="none" className="block h-[22px] w-full fill-[var(--snow)]">
+                <path d="M0 0H576V8C560 12 548 6 532 8L528 18 524 9C505 5 490 13 468 11 450 9 440 5 420 7L416 15 412 8C390 6 372 14 348 11 330 8 318 6 300 8L295 21 290 9C268 6 255 12 232 11 210 10 200 5 178 7L174 16 170 8C150 7 132 13 108 10 92 8 84 6 68 7L64 19 60 9C40 7 20 13 0 9Z" />
+              </svg>
+            )}
             <input
               ref={input}
               value={query}
@@ -187,7 +195,10 @@ export default function CommandPalette({
               placeholder="Search pages, projects, links…"
               aria-label="Search commands"
               aria-controls="palette-list"
-              className="w-full border-b border-border-studio/60 bg-transparent px-4 py-3.5 font-mono text-sm outline-none placeholder:text-text-secondary"
+              className={cn(
+                "w-full border-b border-border-studio/60 bg-transparent px-4 font-mono text-sm outline-none placeholder:text-text-secondary",
+                XMAS ? "pb-3.5 pt-1.5" : "py-3.5",
+              )}
             />
             <ul
               id="palette-list"
@@ -221,14 +232,14 @@ export default function CommandPalette({
                       }}
                       className={cn(
                         "relative isolate flex w-full items-center justify-between gap-4 rounded-lg px-3 py-2 text-left text-sm transition-colors duration-200",
-                        i === active && "text-on-album",
+                        i === active && (XMAS ? "text-white" : "text-on-album"),
                       )}
                     >
                       {i === active && (
                         // One pill that springs between rows instead of jumping.
                         <motion.span
                           layoutId="palette-active"
-                          className="album-glass absolute inset-0 -z-10 rounded-lg"
+                          className={cn("album-glass absolute inset-0 -z-10 rounded-lg", XMAS && "xmas-pill")}
                           transition={{
                             type: "spring",
                             stiffness: 500,
@@ -237,7 +248,16 @@ export default function CommandPalette({
                           }}
                         />
                       )}
-                      <span>{c.label}</span>
+                      <span className="flex items-center gap-2">
+                        {c.label}
+                        {XMAS && i === active && (
+                          <svg aria-hidden viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" className="size-3.5 animate-[spin_6s_linear_infinite]">
+                            {[0, 60, 120, 180, 240, 300].map((turn) => (
+                              <path key={turn} d={FLAKE_ARM} transform={`rotate(${turn} 12 12)`} />
+                            ))}
+                          </svg>
+                        )}
+                      </span>
                       {c.hint && (
                         <span
                           className={cn(

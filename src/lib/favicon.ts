@@ -8,7 +8,26 @@
 // Hidden tabs and prefers-reduced-motion get one still frame, and public/favicon.svg stays the default for
 // crawlers, bookmarks and no-JS visitors.
 
+import { XMAS } from "./season";
+
 const SIZE = 64;
+
+// A small Santa hat in the top-left corner during the season.
+function hat(c: CanvasRenderingContext2D) {
+  if (!XMAS) return;
+  c.fillStyle = "#d6362f";
+  c.beginPath();
+  c.moveTo(3, 18);
+  c.quadraticCurveTo(6, 0, 27, 6);
+  c.lineTo(20, 9);
+  c.lineTo(21, 18);
+  c.fill();
+  c.fillStyle = "#fbf8f2";
+  c.fillRect(1, 16, 23, 5);
+  c.beginPath();
+  c.arc(27, 7, 4, 0, Math.PI * 2);
+  c.fill();
+}
 const FPS = 20;
 const LOOP_MS = 5200;
 const BG = "#080808";
@@ -166,6 +185,7 @@ function paint(ms: number) {
   if (!ctx || !canvas || !link) return;
   if (playing) drawMusic(ctx, ms, accent);
   else drawSweep(ctx, ms % LOOP_MS, accent);
+  hat(ctx);
   link.href = canvas.toDataURL("image/png");
 }
 

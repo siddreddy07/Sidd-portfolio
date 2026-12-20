@@ -10,6 +10,8 @@ import Container from "../ui/Container";
 import Tooltip from "../ui/Tooltip";
 import { Popover, PopoverContent, PopoverTrigger } from "../ui/shadcn/popover";
 import NowPlaying from "./NowPlaying";
+import SantaHat from "../season/SantaHat";
+import { letItSnow, XMAS } from "../../lib/season";
 
 function useIstTime() {
   const read = () => new Date().toLocaleTimeString("en-US", { timeZone: "Asia/Kolkata", hour: "numeric", minute: "2-digit" });
@@ -73,7 +75,10 @@ function Portrait() {
   return (
     <motion.button
       type="button"
-      onClick={() => setFlipped((v) => !v)}
+      onClick={() => {
+        setFlipped((v) => !v);
+        if (XMAS) letItSnow();
+      }}
       aria-pressed={flipped}
       aria-label={flipped ? "Show the current photo" : "Show the black and white photo"}
       title="Click to flip"
@@ -93,6 +98,18 @@ function Portrait() {
         <img src="/DP.jpeg" alt="" width={64} height={80} className={face} />
         <img src="/profile-bw.jpg" alt="" width={64} height={80} className={`${face} [transform:rotateY(180deg)]`} />
       </motion.span>
+      {XMAS && (
+        // Drops onto the photo after it has landed, and wobbles when you point at it.
+        <motion.span
+          aria-hidden
+          className="pointer-events-none absolute -left-[0.38em] -top-[0.42em] w-[1.05em]"
+          initial={{ opacity: 0, y: "-0.8em", rotate: -40 }}
+          animate={{ opacity: 1, y: 0, rotate: -14 }}
+          transition={{ type: "spring", stiffness: 220, damping: 11, delay: 0.9 }}
+        >
+          <SantaHat className="block w-full origin-bottom group-hover:animate-[hat-wobble_0.6s_ease-in-out]" />
+        </motion.span>
+      )}
       <span aria-hidden className="absolute -bottom-1.5 -right-1.5 grid size-5 place-items-center rounded-full bg-text-primary text-bg-studio">
         <FiRepeat size={10} className="transition-transform duration-300 group-hover:rotate-180" />
       </span>

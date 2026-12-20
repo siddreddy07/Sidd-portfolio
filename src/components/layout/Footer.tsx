@@ -1,12 +1,17 @@
-import { lazy, Suspense, useCallback, useState } from "react";
+import { Fragment, lazy, Suspense, useCallback, useState } from "react";
 import { FiGlobe } from "react-icons/fi";
 import { SITE } from "../../config/site";
 import { useVisits } from "../../lib/visits";
 import FitText from "../ui/FitText";
+import SnowScene from "../season/SnowScene";
+import { XMAS } from "../../lib/season";
 
 // The globe (WebGL + flags) only loads once someone shows interest in it.
 const loadDialog = () => import("../visitors/VisitorsDialog");
 const VisitorsDialog = lazy(loadDialog);
+
+// In season the big name gets snowed on; otherwise it renders as it is.
+const Season = XMAS ? SnowScene : Fragment;
 
 export default function Footer() {
   const visits = useVisits();
@@ -42,14 +47,16 @@ export default function Footer() {
           </p>
         )}
       </div>
-      {/* The first name, edge to edge: an oversized wordmark in the latest Spotify album's gradient that fades out at the bottom, scaled to the screen width. */}
-      <div
-        aria-hidden="true"
-        className="mt-2 select-none overflow-hidden px-2 md:px-4"
-        style={{ maskImage: "linear-gradient(to bottom, #000 45%, transparent 96%)", WebkitMaskImage: "linear-gradient(to bottom, #000 45%, transparent 96%)" }}
-      >
-        <FitText className="font-satoshi font-bold tracking-tighter footer-gradient">{SITE.shortName.split(" ")[0]}</FitText>
-      </div>
+      <Season>
+        {/* The first name, edge to edge: an oversized wordmark in the latest Spotify album's gradient that fades out at the bottom, scaled to the screen width. */}
+        <div
+          aria-hidden="true"
+          className="mt-2 select-none overflow-hidden px-2 md:px-4"
+          style={{ maskImage: "linear-gradient(to bottom, #000 45%, transparent 96%)", WebkitMaskImage: "linear-gradient(to bottom, #000 45%, transparent 96%)" }}
+        >
+          <FitText className="font-satoshi font-bold tracking-tighter footer-gradient">{SITE.shortName.split(" ")[0]}</FitText>
+        </div>
+      </Season>
       {mounted && (
         <Suspense fallback={null}>
           <VisitorsDialog open={open} onClose={close} />

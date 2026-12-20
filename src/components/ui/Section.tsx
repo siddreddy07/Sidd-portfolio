@@ -1,6 +1,8 @@
 import type { ReactNode } from "react";
 import Container from "./Container";
 import Reveal from "./Reveal";
+import { XMAS } from "../../lib/season";
+import SnowText from "../season/SnowText";
 
 export default function Section({
   id,
@@ -34,6 +36,8 @@ export default function Section({
   children: ReactNode;
 }) {
   const Wrap = reveal ? Reveal : "div";
+  // In season, snow lies on the section's name.
+  const snowed = (text: ReactNode) => (XMAS ? <SnowText>{text}</SnowText> : text);
   return (
     <section
       id={id}
@@ -47,12 +51,12 @@ export default function Section({
           <p className="flex items-center gap-3 font-mono text-xs uppercase tracking-widest text-text-secondary">
             <span className="text-accent-text">{index}</span>
             <span aria-hidden className="h-px w-8 bg-border-studio" />
-            {label}
+            {snowed(label)}
           </p>
           {title && (
             <div className="mt-4 flex flex-col items-start gap-3 text-left">
               <div className="flex w-full items-center justify-between gap-4">
-                <h2 className="max-w-3xl font-display text-[1.75rem] leading-[1.1] sm:text-4xl md:text-5xl">{title}</h2>
+                <h2 className="max-w-3xl font-display text-[1.75rem] leading-[1.1] sm:text-4xl md:text-5xl">{snowed(title)}</h2>
                 {action && <div className="shrink-0">{action}</div>}
               </div>
               {aside && <div>{aside}</div>}

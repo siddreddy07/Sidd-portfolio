@@ -5,6 +5,7 @@ import App from "./App.tsx";
 import { ThemeProvider } from "./lib/theme";
 import "./index.css";
 import { startAnimatedFavicon } from "./lib/favicon";
+import { XMAS } from "./lib/season";
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
@@ -17,3 +18,4 @@ createRoot(document.getElementById("root")!).render(
 );
 
 startAnimatedFavicon();
+document.documentElement.toggleAttribute("data-xmas", XMAS);
