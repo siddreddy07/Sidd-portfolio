@@ -1,229 +1,252 @@
-import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
-import gsap from "gsap";
-import { FiArrowLeft, FiArrowRight } from "react-icons/fi";
-import { layout, lengthAt, STOPS } from "./route";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type KeyboardEvent } from "react";
+import PaperPlane from "../contact/PaperPlane";
+import "../contact/contact.css";
+import "./route.css";
+import { buildRoute, flightAt, pointAt, REST, STOPS, type Route } from "./route";
 
 const LAST = STOPS.length - 1;
-const reduced = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+/** No flight for reduced motion, or on a screen too short to hold the stage (a phone on its side). */
+const STILL = "(prefers-reduced-motion: reduce), (max-height: 519px)";
+const watchStill = (change: () => void) => {
+  const query = window.matchMedia(STILL);
+  query.addEventListener("change", change);
+  return () => query.removeEventListener("change", change);
+};
+const isStill = () => window.matchMedia(STILL).matches;
+const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));
 
 export default function RouteMap() {
+  const still = useSyncExternalStore(watchStill, isStill, () => false);
+  return still ? <StopList /> : <Flight />;
+}
+
+function Details({ stop }: { stop: (typeof STOPS)[number] }) {
+  return (
+    <>
+      <div className="md:w-[45%]">
+        <h3 className="font-satoshi text-xl font-extrabold leading-tight tracking-[-0.025em] sm:text-2xl lg:text-[1.75rem]">{stop.name}</h3>
+        <p className="mt-0.5 text-[13px] font-medium opacity-75 sm:text-sm">
+          {stop.role}
+          <span aria-hidden className="md:hidden"> · </span>
+          <span className="tabular-nums md:block">{stop.when}</span>
+        </p>
+      </div>
+      <ul className="min-w-0 flex-1 space-y-1 text-[13px] font-medium leading-snug sm:space-y-1.5 sm:text-sm">
+        {stop.lines.map((text) => (
+          <li key={text} className="flex items-baseline gap-2.5">
+            <span aria-hidden className="size-2 shrink-0 rounded-full border-2 border-current" />
+            {text}
+          </li>
+        ))}
+      </ul>
+    </>
+  );
+}
+
+function StopList() {
+  return (
+    <ol className="space-y-3">
+      {STOPS.map((stop) => (
+        <li key={stop.key} className="overflow-hidden rounded-2xl bg-text-primary text-bg-studio">
+          <div aria-hidden className="h-2 bg-[var(--graph)]" />
+          <div className="flex flex-col gap-3 p-4 sm:p-5 md:flex-row md:items-center md:gap-8 lg:px-7">
+            <Details stop={stop} />
+          </div>
+        </li>
+      ))}
+    </ol>
+  );
+}
+
+function Flight() {
+  const track = useRef<HTMLDivElement>(null);
+  const stage = useRef<HTMLDivElement>(null);
   const box = useRef<HTMLDivElement>(null);
-  const line = useRef<SVGPathElement>(null);
-  const train = useRef<SVGGElement>(null);
-  const [width, setWidth] = useState(0);
-  const [active, setActive] = useState(() => (reduced() ? LAST : 0));
+  const trail = useRef<SVGPathElement>(null);
+  const flyer = useRef<HTMLDivElement>(null);
+  const body = useRef<HTMLDivElement>(null);
+  const shadow = useRef<HTMLDivElement>(null);
+  const [size, setSize] = useState({ width: 0, height: 0 });
+  const [active, setActive] = useState(0);
+  const [parked, setParked] = useState(-1);
 
-  // Where the train is, kept outside React so it can move every frame without rendering.
-  const ride = useRef({ at: 0, stop: active, lengths: [0, 0, 0], drawn: reduced() });
-  const trip = useRef<gsap.core.Timeline | null>(null);
-  const map = useMemo(() => layout(width), [width]);
-
-  const place = () => {
-    const path = line.current!;
-    const total = path.getTotalLength();
-    const { at } = ride.current;
-    const a = path.getPointAtLength(Math.max(0, at - 6));
-    const b = path.getPointAtLength(Math.min(total, at + 6));
-    const p = path.getPointAtLength(at);
-    const angle = (Math.atan2(b.y - a.y, b.x - a.x) * 180) / Math.PI;
-    train.current!.setAttribute("transform", `translate(${p.x} ${p.y}) rotate(${angle})`);
-  };
-
-  /** Runs the train to a station, calling at every one on the way. */
-  const travel = (to: number, timeline = gsap.timeline()) => {
-    const state = ride.current;
-    const step = to > state.stop ? 1 : -1;
-    for (let i = state.stop + step, first = true; (to - i) * step >= 0; i += step, first = false) {
-      const stop = i;
-      timeline.to(
-        state,
-        {
-          at: () => state.lengths[stop],
-          duration: 0.85,
-          ease: "power2.inOut",
-          onUpdate: place,
-          onComplete: () => {
-            state.stop = stop;
-            setActive(stop);
-          },
-        },
-        first ? ">" : ">0.55",
-      );
-    }
-    return timeline;
-  };
-
-  const go = (to: number) => {
-    const next = Math.min(LAST, Math.max(0, to));
-    const state = ride.current;
-    trip.current?.kill();
-    if (!state.drawn) {
-      state.drawn = true;
-      gsap.set(line.current, { strokeDasharray: "none", strokeDashoffset: 0 });
-    }
-    setActive(next);
-    if (reduced()) {
-      state.stop = next;
-      state.at = state.lengths[next];
-      place();
-      return;
-    }
-    // Cut off between stations: head straight for the one asked for.
-    if (Math.abs(state.at - state.lengths[state.stop]) > 1 || next === state.stop) {
-      state.stop = next;
-      trip.current = gsap.timeline().to(state, { at: state.lengths[next], duration: 0.8, ease: "power2.inOut", onUpdate: place });
-      return;
-    }
-    trip.current = travel(next);
-  };
+  const route = useMemo<Route | null>(() => (size.width && size.height ? buildRoute(size.width, size.height) : null), [size]);
+  // Kept outside React, so the plane moves every frame without rendering.
+  const ride = useRef({ shown: -1, pin: 80 });
 
   useEffect(() => {
-    const observer = new ResizeObserver(([e]) => setWidth(Math.round(e.contentRect.width)));
+    const observer = new ResizeObserver(([e]) => setSize({ width: Math.round(e.contentRect.width), height: Math.round(e.contentRect.height) }));
     observer.observe(box.current!);
     return () => observer.disconnect();
   }, []);
 
-  // Each time the map is redrawn for a new width, measure the stations and park the train back where it was.
-  useEffect(() => {
-    if (!width) return;
+  /** How far through the track the page is scrolled, 0 to 1. */
+  const progress = () => {
+    const travel = track.current!.offsetHeight - stage.current!.offsetHeight;
+    return clamp((ride.current.pin - track.current!.getBoundingClientRect().top) / travel, 0, 1);
+  };
+
+  useLayoutEffect(() => {
+    if (!route) return;
     const state = ride.current;
-    const path = line.current!;
-    trip.current?.kill();
-    state.lengths = map.stations.map((s) => lengthAt(path, s, map.wide));
-    state.at = state.lengths[state.stop];
-    place();
-    setActive(state.stop);
-    if (state.drawn) {
-      gsap.set(path, { strokeDasharray: "none", strokeDashoffset: 0 });
-      return;
-    }
+    state.pin = parseFloat(getComputedStyle(stage.current!).top) || 80;
+    let frame = 0;
+    let last = 0;
+    let bank = 0;
+    let heading: number | null = null;
 
-    const total = path.getTotalLength();
-    gsap.set(path, { strokeDasharray: total, strokeDashoffset: total });
-    const seen = new IntersectionObserver(
-      ([e]) => {
-        if (!e.isIntersecting) return;
-        seen.disconnect();
-        const intro = gsap.timeline();
-        intro.to(path, {
-          strokeDashoffset: 0,
-          duration: 1.1,
-          ease: "power2.inOut",
-          onComplete: () => {
-            state.drawn = true;
-            gsap.set(path, { strokeDasharray: "none" });
-          },
-        });
-        trip.current = travel(LAST, intro);
-      },
-      { threshold: 0.45 },
-    );
-    seen.observe(box.current!);
-    return () => seen.disconnect();
-  }, [map, width]);
+    const draw = (value: number, dt: number) => {
+      const { s, active, parked, air } = flightAt(route, value);
+      const p = pointAt(route, s);
+      // Lean into the turn: how much the path bends just ahead of the plane.
+      const lean = clamp((pointAt(route, s + 24).angle - pointAt(route, s - 24).angle) * 0.9, -38, 38) * air;
+      const ease = heading === null ? 1 : 1 - Math.exp(-dt / 90);
+      bank += (lean - bank) * ease;
+      heading = p.angle;
+      // At rest it hovers just above the stop, leaving the marker in sight.
+      const lift = (route.wide ? 26 : 36) * (1 - air);
+      const at = `translate3d(${p.x.toFixed(2)}px, ${(p.y - lift).toFixed(2)}px, 0)`;
+      flyer.current!.style.transform = `${at} scale(${(1 + air * 0.18).toFixed(3)})`;
+      body.current!.style.transform = `rotateZ(${p.angle.toFixed(2)}deg) rotateX(${(-32 + bank).toFixed(2)}deg)`;
+      shadow.current!.style.transform = `translate3d(0, ${(lift + air * 22).toFixed(1)}px, 0) scale(${(1 - air * 0.4).toFixed(3)})`;
+      trail.current!.style.strokeDashoffset = `${(route.length - s).toFixed(1)}`;
+      setActive(active);
+      setParked(parked);
+    };
 
-  useEffect(() => () => void trip.current?.kill(), []);
+    const tick = (now: number) => {
+      const dt = last ? Math.min(64, now - last) : 16;
+      last = now;
+      const target = progress();
+      state.shown += (target - state.shown) * (1 - Math.exp(-dt / 110));
+      const settled = Math.abs(target - state.shown) < 0.0004;
+      if (settled) state.shown = target;
+      draw(state.shown, dt);
+      frame = settled ? 0 : requestAnimationFrame(tick);
+    };
+    const wake = () => {
+      if (frame) return;
+      last = 0;
+      frame = requestAnimationFrame(tick);
+    };
+
+    // A page that loads already scrolled starts where it is, with no catching up.
+    if (state.shown < 0) state.shown = progress();
+    draw(state.shown, 16);
+    wake();
+    const resize = () => {
+      state.pin = parseFloat(getComputedStyle(stage.current!).top) || 80;
+      wake();
+    };
+    window.addEventListener("scroll", wake, { passive: true });
+    window.addEventListener("resize", resize);
+    return () => {
+      cancelAnimationFrame(frame);
+      window.removeEventListener("scroll", wake);
+      window.removeEventListener("resize", resize);
+    };
+  }, [route]);
+
+  const go = (to: number) => {
+    const i = clamp(to, 0, LAST);
+    const travel = track.current!.offsetHeight - stage.current!.offsetHeight;
+    const top = window.scrollY + track.current!.getBoundingClientRect().top - ride.current.pin;
+    window.scrollTo({ top: top + REST[i] * travel, behavior: "smooth" });
+  };
 
   const keys = (e: KeyboardEvent) => {
     const step = e.key === "ArrowRight" || e.key === "ArrowDown" ? 1 : e.key === "ArrowLeft" || e.key === "ArrowUp" ? -1 : 0;
-    if (!step) return;
+    // At either end the arrows go back to scrolling the page.
+    if (!step || active + step < 0 || active + step > LAST) return;
     e.preventDefault();
     go(active + step);
   };
 
   return (
-    <div onKeyDown={keys} role="group" aria-label="Route map of education and internships. Arrow keys move between stops.">
-      <div ref={box} className="relative w-full" style={{ height: width ? map.height : 320 }}>
-        {width > 0 && (
-          <>
-            <svg width={map.width} height={map.height} className="block overflow-visible" aria-hidden>
-              <path d={map.d} fill="none" stroke="var(--text)" strokeOpacity="0.1" strokeWidth="14" strokeLinecap="round" />
-              <path ref={line} d={map.d} fill="none" stroke="var(--graph)" strokeWidth="14" strokeLinecap="round" />
-              {map.stations.map((s, i) => (
-                <g key={STOPS[i].key} transform={`translate(${s.x} ${s.y})`}>
-                  <circle r="17" fill="var(--bg)" stroke="var(--text)" strokeWidth="5" />
-                  <circle r="6" fill={i === active ? "var(--graph)" : "var(--text)"} />
-                </g>
-              ))}
-              <g ref={train}>
-                <rect x="-27" y="-12" width="54" height="24" rx="12" fill="var(--text)" stroke="var(--bg)" strokeWidth="3" />
-                <rect x="-17" y="-5" width="9" height="10" rx="2" fill="var(--bg)" />
-                <rect x="-4.5" y="-5" width="9" height="10" rx="2" fill="var(--bg)" />
-                <rect x="8" y="-5" width="10" height="10" rx="5" fill="var(--graph)" />
-              </g>
-            </svg>
+    <div ref={track} className="rm-track ct-root">
+      <div
+        ref={stage}
+        className="rm-stage"
+        data-parked={parked >= 0 || undefined}
+        onKeyDown={keys}
+        role="group"
+        aria-label="Flight path through education and internships. Scroll, or use the arrow keys, to move between stops."
+      >
+        <div ref={box} className="relative min-h-0 flex-1">
+          {route && (
+            <>
+              <svg width={route.width} height={route.height} className="absolute inset-0 overflow-visible" aria-hidden>
+                <path d={route.d} fill="none" stroke="var(--text)" strokeOpacity="0.28" strokeWidth="2" strokeLinecap="round" strokeDasharray="2 10" />
+                <path
+                  ref={trail}
+                  d={route.d}
+                  pathLength={route.length}
+                  fill="none"
+                  stroke="var(--graph)"
+                  strokeWidth="3.5"
+                  strokeLinecap="round"
+                  strokeDasharray={`${route.length} ${route.length + 10}`}
+                />
+                {route.stations.map((s, i) => (
+                  <g key={STOPS[i].key} transform={`translate(${s.x} ${s.y})`}>
+                    <circle className="rm-ripple" data-on={i === parked || undefined} r="22" fill="none" stroke="var(--graph)" strokeWidth="2" />
+                    <circle r="15" fill="var(--bg)" stroke={i <= active ? "var(--graph)" : "var(--text)"} strokeOpacity={i <= active ? 1 : 0.4} strokeWidth="3" />
+                    <circle r="5" fill={i <= active ? "var(--graph)" : "var(--text)"} />
+                  </g>
+                ))}
+              </svg>
 
-            {/* Station names. Each button reaches up over its roundel, so the marker itself can be tapped. */}
-            {STOPS.map((stop, i) => {
-              const s = map.stations[i];
-              const column = Math.min(280, map.width * 0.3);
-              return (
-                <button
-                  key={stop.key}
-                  type="button"
-                  onClick={() => go(i)}
-                  aria-pressed={i === active}
-                  className={`absolute cursor-pointer rounded-xl ${map.wide ? "flex flex-col items-center px-1 pb-2 pt-14 text-center" : "flex min-h-14 flex-col justify-center pr-1 text-left"}`}
-                  style={map.wide ? { left: s.x - column / 2, top: s.y - 24, width: column } : { left: s.x - 22, top: s.y - 34, height: 68, width: map.width - s.x + 22, paddingLeft: 56 }}
-                >
-                  <span className={`font-satoshi font-extrabold leading-[1.05] tracking-[-0.025em] ${map.wide ? "text-[1.75rem]" : "text-[1.35rem]"} ${i === active ? "text-text-primary" : "text-text-secondary"}`}>
-                    {stop.name}
-                  </span>
-                  <span className="mt-1 text-[13px] font-medium tabular-nums text-text-secondary">{stop.when}</span>
-                </button>
-              );
-            })}
-          </>
-        )}
-      </div>
+              {/* Station names. Each button reaches over its marker, so the marker itself can be tapped. */}
+              {STOPS.map((stop, i) => {
+                const s = route.stations[i];
+                const column = Math.min(280, route.width * 0.3);
+                return (
+                  <button
+                    key={stop.key}
+                    type="button"
+                    onClick={() => go(i)}
+                    aria-current={i === active ? "step" : undefined}
+                    className={`absolute cursor-pointer rounded-xl ${route.wide ? "flex flex-col items-center px-1 pb-1 pt-[3.25rem] text-center" : "flex flex-col justify-center pr-1 text-left"}`}
+                    style={route.wide ? { left: s.x - column / 2, top: s.y - 22, width: column } : { left: s.x - 22, top: s.y - 32, height: 64, width: route.width - s.x + 22, paddingLeft: 62 }}
+                  >
+                    <span
+                      className={`font-satoshi font-extrabold leading-[1.05] tracking-[-0.025em] transition-colors duration-300 ${route.wide ? "text-[1.35rem] lg:text-[1.65rem]" : "text-[1.2rem]"} ${i === active ? "text-text-primary" : "text-text-secondary"}`}
+                    >
+                      {stop.name}
+                    </span>
+                    <span className="mt-1 text-[13px] font-medium tabular-nums text-text-secondary">{stop.when}</span>
+                  </button>
+                );
+              })}
+            </>
+          )}
 
-      {/* The station sign. All three share one cell, so it never changes height. */}
-      <div className="mt-2 overflow-hidden rounded-2xl bg-text-primary text-bg-studio">
-        <div aria-hidden className="h-2 bg-[var(--graph)]" />
-        <div className="flex flex-col gap-3 p-4 sm:p-5 lg:flex-row lg:items-center lg:gap-8 lg:px-7">
-          <div className="grid min-w-0 flex-1" aria-live="polite">
+          <div ref={flyer} aria-hidden className="rm-flyer" style={{ visibility: route ? "visible" : "hidden" }}>
+            <div ref={shadow} className="rm-shadow" />
+            <div className="rm-bob">
+              <PaperPlane bodyRef={body} className="rm-plane" />
+            </div>
+          </div>
+        </div>
+
+        {/* The boarding card. All three share one cell, so it never changes height. */}
+        <div className="shrink-0 overflow-hidden rounded-2xl bg-text-primary text-bg-studio">
+          <div aria-hidden className="flex h-2 gap-1">
+            {STOPS.map((stop, i) => (
+              <span key={stop.key} className={`flex-1 bg-[var(--graph)] transition-opacity duration-500 ${i <= active ? "" : "opacity-25"}`} />
+            ))}
+          </div>
+          <div className="grid p-4 sm:p-5 lg:px-7" aria-live="polite">
             {STOPS.map((stop, i) => (
               <div
                 key={stop.key}
-                className={`col-start-1 row-start-1 flex flex-col gap-3 md:flex-row md:items-center md:gap-8 ${i === active ? "animate-in fade-in slide-in-from-bottom-2 duration-300" : "invisible"}`}
+                className={`col-start-1 row-start-1 flex flex-col gap-2 transition-[opacity,transform,visibility] duration-500 ease-out md:flex-row md:items-center md:gap-8 ${
+                  i === active ? "" : `invisible opacity-0 ${i < active ? "-translate-y-3" : "translate-y-3"}`
+                }`}
               >
-                <div className="md:w-[45%]">
-                  <h3 className="font-satoshi text-2xl font-extrabold leading-tight tracking-[-0.025em] lg:text-[1.75rem]">{stop.name}</h3>
-                  <p className="mt-0.5 text-sm font-medium opacity-75">{stop.role}</p>
-                </div>
-                <ul className="min-w-0 space-y-1.5 text-sm font-medium leading-snug">
-                  {stop.lines.map((text) => (
-                    <li key={text} className="flex items-baseline gap-2.5">
-                      <span aria-hidden className="size-2 shrink-0 rounded-full border-2 border-current" />
-                      {text}
-                    </li>
-                  ))}
-                </ul>
+                <Details stop={stop} />
               </div>
             ))}
-          </div>
-
-          <div className="flex items-center justify-between gap-2 lg:justify-end">
-            <p className="text-sm font-semibold tabular-nums lg:hidden">
-              Stop {active + 1} of {STOPS.length}
-            </p>
-            <div className="flex gap-2">
-              {[
-                { label: "Previous stop", Icon: FiArrowLeft, to: active - 1 },
-                { label: "Next stop", Icon: FiArrowRight, to: active + 1 },
-              ].map(({ label, Icon, to }) => (
-                <button
-                  key={label}
-                  type="button"
-                  onClick={() => go(to)}
-                  aria-label={label}
-                  aria-disabled={to < 0 || to > LAST}
-                  className="grid size-11 cursor-pointer place-items-center rounded-full border-2 border-current transition-transform active:scale-95 aria-disabled:cursor-default aria-disabled:opacity-30"
-                >
-                  <Icon aria-hidden className="size-5" />
-                </button>
-              ))}
-            </div>
           </div>
         </div>
       </div>

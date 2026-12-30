@@ -130,16 +130,16 @@ export default function Contact() {
           <button type="button" className="ct-grab motion-reduce:hidden" aria-label="Fly the paper plane" onClick={() => takeOff.current()} />
         </div>
 
-        <p className="min-h-5 text-sm text-text-secondary motion-reduce:hidden">Tap the plane. It comes back.</p>
+        <p className="mx-auto w-fit rounded-full bg-bg-studio/75 px-4 py-1 text-sm text-text-primary motion-reduce:hidden">Tap the plane. It comes back.</p>
 
-        <ul className="mt-8 flex flex-wrap items-center justify-center gap-x-3 text-sm text-text-secondary">
+        <ul className="mx-auto mt-6 flex w-fit flex-wrap items-center justify-center gap-x-3 rounded-full bg-bg-studio/75 px-3 text-sm text-text-primary">
           {elsewhere.map(({ label, href }) => (
             <li key={label}>
               <a
                 href={href}
                 target="_blank"
                 rel="noreferrer"
-                className="inline-flex min-h-11 min-w-11 items-center justify-center px-2 underline-offset-[6px] transition-colors hover:text-text-primary hover:underline"
+                className="inline-flex min-h-11 min-w-11 items-center justify-center px-2 underline-offset-[6px] hover:underline"
               >
                 {label}
               </a>

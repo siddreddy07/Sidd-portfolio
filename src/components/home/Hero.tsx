@@ -8,6 +8,8 @@ import Container from "../ui/Container";
 import Tooltip from "../ui/Tooltip";
 import { Popover, PopoverContent, PopoverTrigger } from "../ui/shadcn/popover";
 import NowPlaying from "./NowPlaying";
+import Scenery from "../art/Scenery";
+import { heroLayers } from "../art/heroLayers";
 import Job from "./hero/Job";
 
 // The portrait beside the name. Click to turn it over to the black and white one.
@@ -68,7 +70,7 @@ function Links({ track }: { track: Track | null }) {
             target={href.startsWith("mailto:") ? undefined : "_blank"}
             rel="noreferrer"
             aria-label={label}
-            className="group relative grid size-10 place-items-center rounded-lg text-text-secondary transition-all duration-200 hover:-translate-y-0.5 hover:bg-surface-studio hover:text-text-primary"
+            className="group relative grid size-10 place-items-center rounded-lg text-text-primary/85 transition-all duration-200 hover:-translate-y-0.5 hover:bg-surface-studio hover:text-text-primary"
           >
             <Icon size={17} aria-hidden />
             <Tooltip label={label} />
@@ -96,7 +98,8 @@ export default function Hero() {
 
   return (
     // A full first screen with the intro in its exact middle; the bottom padding offsets the navbar above.
-    <section className="relative flex min-h-[calc(100svh-3.5rem)] flex-col justify-center py-4 pb-6 sm:py-6 sm:pb-14">
+    <section className="relative isolate flex min-h-[calc(100svh-3.5rem)] flex-col justify-center py-4 pb-6 sm:py-6 sm:pb-14">
+      <Scenery layers={heroLayers} from="top" />
       <Container className="w-full">
         <div className="flex flex-col items-center text-center">
           <div className="flex items-center gap-3">

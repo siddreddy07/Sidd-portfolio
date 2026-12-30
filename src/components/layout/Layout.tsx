@@ -45,7 +45,8 @@ export default function Layout() {
           <PageTransition key={pathname}>{outlet}</PageTransition>
         </AnimatePresence>
       </main>
-      <Footer />
+      {/* The home page renders its own, inside the sunset. */}
+      {pathname !== "/" && <Footer />}
       <CommandPalette open={palette} onClose={() => setPalette(false)} />
     </>
   );

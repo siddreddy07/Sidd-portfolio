@@ -26,9 +26,9 @@ export const SCENES: Record<Scene, { lines: Segment[][]; say: string; caption: s
     project: bolbhai,
   },
   docs: {
-    lines: [["Agents, doc chat"], ["and voice apps.", { note: "1" }]],
+    lines: [["Agents, doc chat"], ["and voice apps."]],
     say: "Agents, doc chat and voice apps.",
-    caption: "1. From my résumé. BSDK answers only from a site’s own pages.",
+    caption: "BSDK adds an AI chat to any site that answers from your own documents.",
     project: bsdk,
   },
   ask: {

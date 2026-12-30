@@ -88,6 +88,7 @@ function homeBody() {
     .join("")}</ul><p><a href="/projects">All projects</a></p></section>
 <section><h2>Skills</h2><ul>${stack.map((g) => `<li><strong>${esc(g.group)}:</strong> ${esc(g.items.join(", "))}</li>`).join("")}</ul></section>
 <section><h2>Education</h2><p>${esc(PROFILE.education.degree)}, ${esc(PROFILE.education.school)} (Dec 2021 – Apr 2025) · ${esc(PROFILE.education.grade)}</p></section>
+<p>For AI assistants: <a href="/llms.txt">llms.txt</a> (summary) · <a href="/llms-full.txt">llms-full.txt</a> (full profile)</p>
 <section><h2>Questions</h2>${FAQ.map((f) => `<h3>${esc(f.q)}</h3><p>${esc(f.a)}</p>`).join("")}</section>`;
 }
 
@@ -119,7 +120,7 @@ function sitemap(routes: PageMeta[]) {
 }
 
 // Search engines and AI answer engines are all welcome; only the serverless API is off limits.
-const AI_BOTS = ["GPTBot", "OAI-SearchBot", "ChatGPT-User", "ClaudeBot", "Claude-SearchBot", "Claude-User", "PerplexityBot", "Perplexity-User", "Google-Extended", "Applebot-Extended", "CCBot"];
+const AI_BOTS = ["GPTBot", "OAI-SearchBot", "ChatGPT-User", "ClaudeBot", "Claude-SearchBot", "Claude-User", "PerplexityBot", "Perplexity-User", "Google-Extended", "Applebot-Extended", "CCBot", "Meta-ExternalAgent", "Amazonbot", "DuckAssistBot", "MistralAI-User", "cohere-ai", "Bytespider"];
 const robots = () =>
   `User-agent: *\n${AI_BOTS.map((b) => `User-agent: ${b}`).join("\n")}\nAllow: /\nDisallow: /api/\n\nSitemap: ${SITE.url}/sitemap.xml\n`;
 

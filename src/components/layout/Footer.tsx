@@ -1,5 +1,5 @@
 import { lazy, Suspense, useCallback, useRef, useState } from "react";
-import { useInView } from "motion/react";
+import { motion, useInView, useReducedMotion, useScroll, useTransform } from "motion/react";
 import { FiGlobe } from "react-icons/fi";
 import { SITE } from "../../config/site";
 import { useVisits } from "../../lib/visits";
@@ -9,7 +9,11 @@ import FitText from "../ui/FitText";
 const loadDialog = () => import("../visitors/VisitorsDialog");
 const VisitorsDialog = lazy(loadDialog);
 
-export default function Footer() {
+// Keeps the small print readable over the sky.
+const chip = "rounded-full bg-bg-studio/80 px-3 py-1";
+
+// `scenic` is the home page, where the footer sits on the sunset it shares with Contact.
+export default function Footer({ scenic = false }: { scenic?: boolean }) {
   const visits = useVisits();
   const [open, setOpen] = useState(false);
   const [mounted, setMounted] = useState(false);
@@ -17,13 +21,17 @@ export default function Footer() {
   // The wordmark's colours only move while it can be seen: each step repaints the whole name.
   const wordmark = useRef<HTMLDivElement>(null);
   const seen = useInView(wordmark);
+  // The name rises into place as the page ends.
+  const still = useReducedMotion();
+  const { scrollYProgress } = useScroll({ target: wordmark, offset: ["start end", "end end"] });
+  const rise = useTransform(scrollYProgress, [0, 1], ["55%", "0%"]);
 
   return (
-    <footer className="border-t border-border-studio">
+    <footer className={scenic ? "overflow-hidden" : "border-t border-border-studio"}>
       <div className="mx-auto flex max-w-3xl flex-col items-center gap-3 px-5 py-8 text-center font-mono text-xs text-text-secondary md:px-8">
-        <p>© {new Date().getFullYear()} {SITE.name}</p>
+        <p className={scenic ? chip : ""}>© {new Date().getFullYear()} {SITE.name}</p>
         {visits !== null && (
-          <p aria-live="polite">
+          <p aria-live="polite" className={scenic ? chip : ""}>
             <button
               type="button"
               onPointerEnter={loadDialog}
@@ -54,7 +62,9 @@ export default function Footer() {
         className="mt-2 select-none overflow-hidden px-2 md:px-4"
         style={{ maskImage: "linear-gradient(to bottom, #000 45%, transparent 96%)", WebkitMaskImage: "linear-gradient(to bottom, #000 45%, transparent 96%)" }}
       >
-        <FitText className="font-satoshi font-bold tracking-tighter footer-gradient">{SITE.shortName.split(" ")[0]}</FitText>
+        <motion.div style={{ y: still ? 0 : rise }}>
+          <FitText className="font-satoshi font-bold tracking-tighter footer-gradient">{SITE.shortName.split(" ")[0]}</FitText>
+        </motion.div>
       </div>
       {mounted && (
         <Suspense fallback={null}>

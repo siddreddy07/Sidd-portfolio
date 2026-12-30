@@ -1,0 +1,19 @@
+.scenery-drift {
+  animation: scenery-drift 70s ease-in-out infinite alternate;
+}
+.scenery[data-offscreen] * {
+  animation-play-state: paused;
+}
+@keyframes scenery-drift {
+  from {
+    transform: translateX(-18px);
+  }
+  to {
+    transform: translateX(18px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .scenery-drift {
+    animation: none;
+  }
+}
