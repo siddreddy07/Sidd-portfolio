@@ -440,7 +440,7 @@
       "name": "dbSmash",
       "desc": "Tired of setting up databases by hand? Just tell this CLI what your app does, it'll design the schema, visualize it & spin everything up for you. Available on npm.",
       "npmPackage": "dbsmash",
-      "descriptor": "Conversational AI CLI npm to generate and initialise db schmeas and spin up Db",
+      "descriptor": "Conversational AI CLI npm to generate and initialise db schemas and spin up Db",
       "tags": [
         "Node.js",
         "Gemini",
