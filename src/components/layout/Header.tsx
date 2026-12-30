@@ -1,3 +1,4 @@
+import LiveRing from "../ui/LiveRing";
 import { useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import { Link, useLocation, useMatch } from "react-router";
@@ -9,8 +10,6 @@ import SectionLink from "../ui/SectionLink";
 import ThemeToggle from "../ui/ThemeToggle";
 import { AnimatedShinyText } from "../ui/AnimatedShinyText";
 import ProjectHeader from "./ProjectHeader";
-import NavSnow from "../season/NavSnow";
-import { XMAS } from "../../lib/season";
 import { MdClose, MdMenu } from "react-icons/md";
 
 // A light frosted pane (see .nav-glass in index.css).
@@ -55,15 +54,8 @@ export default function Header({ onOpenPalette }: { onOpenPalette: () => void })
     // overlays the page instead of pushing it down, and can blur what's behind it.
     <header ref={ref} className="sticky top-3 z-50 mx-auto max-w-3xl px-5 md:px-8">
       <div className={cn(glass, "relative flex h-14 items-center justify-between px-4 md:px-6")}>
-        {XMAS && <NavSnow />}
-        <Link to="/" className={cn("whitespace-nowrap font-display text-xl leading-none text-text-primary", XMAS && "ice-name relative")}>
-          {XMAS ? <span className="ice-text">Siddharth</span> : "Siddharth"}
-          {XMAS && (
-            // Icicles that grow under the name while it is pointed at.
-            <svg aria-hidden viewBox="0 0 80 14" preserveAspectRatio="none" className="icicles">
-              <path d="M0 0H80L76 1 74 8 72 1 65 1 62.5 13 60 1 52 1 50.5 6 49 1 39 1 36.5 11 34 1 27 1 25.5 5 24 1 15 1 12.5 14 10 1 6 1 4.5 7 3 1Z" />
-            </svg>
-          )}
+        <Link to="/" className="whitespace-nowrap font-display text-xl leading-none text-text-primary">
+          Siddharth
         </Link>
 
         <div className="hidden items-center gap-3 lg:flex">
@@ -73,6 +65,7 @@ export default function Header({ onOpenPalette }: { onOpenPalette: () => void })
             rel="noreferrer"
             className="live-glossy group inline-flex items-center gap-1 rounded-full px-4 py-1.5 font-mono text-xs hover:-translate-y-0.5"
           >
+            <LiveRing />
             Resume <span aria-hidden className="transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5">↗</span>
           </a>
           <button

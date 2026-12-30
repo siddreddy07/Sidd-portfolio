@@ -3,7 +3,7 @@ export const SITE = {
   name: "N Siddharth Reddy",
   shortName: "Siddharth Reddy",
   role: "Full Stack Developer — Backend & AI Applications",
-  headline: "I build backend systems, and the AI products that run on them.",
+  headline: "I build AI that does the work.",
   availability: "Open to full-time roles",
   location: "VSKP, India",
   email: "siddharthreddy627@gmail.com",

@@ -1,35 +1,19 @@
-// Animated favicon, drawn on a small canvas and swapped into <link rel="icon"> while the tab is visible.
+// Animated favicon, drawn on a small canvas and swapped into <link rel="icon">.
 // Works in Chrome, Edge, Firefox and Safari (animated SVG/GIF favicons only move in Firefox).
 //
 //   Playing now:      three equaliser bars in the album colour.
 //   Not playing:      the bar loop (draws in under "NS", a glint runs across, slides out) in the last song's colour.
 //   Default:          the same bar loop in lime, when Spotify can't be reached.
 //
-// Hidden tabs and prefers-reduced-motion get one still frame, and public/favicon.svg stays the default for
+// It moves at most MAX_PER_DAY times a day per browser, one pass each: on opening the site or coming back to its tab.
+// Otherwise it is a still frame, as it is with prefers-reduced-motion. public/favicon.svg stays the default for
 // crawlers, bookmarks and no-JS visitors.
 
-import { XMAS } from "./season";
-
 const SIZE = 64;
-
-// A small Santa hat in the top-left corner during the season.
-function hat(c: CanvasRenderingContext2D) {
-  if (!XMAS) return;
-  c.fillStyle = "#d6362f";
-  c.beginPath();
-  c.moveTo(3, 18);
-  c.quadraticCurveTo(6, 0, 27, 6);
-  c.lineTo(20, 9);
-  c.lineTo(21, 18);
-  c.fill();
-  c.fillStyle = "#fbf8f2";
-  c.fillRect(1, 16, 23, 5);
-  c.beginPath();
-  c.arc(27, 7, 4, 0, Math.PI * 2);
-  c.fill();
-}
 const FPS = 20;
 const LOOP_MS = 5200;
+const MAX_PER_DAY = 2;
+const DAY_KEY = "favicon-runs";
 const BG = "#080808";
 const INK = "#f0ece4";
 const LIME = "#c8ff00";
@@ -40,6 +24,7 @@ let ctx: CanvasRenderingContext2D | null = null;
 let link: HTMLLinkElement | null = null;
 let timer: number | undefined;
 let started = 0;
+let shown = "";
 let font = "italic bold 34px Georgia, 'Times New Roman', serif";
 let weight = 1.4; // extra outline in the ink colour; thicker for Instrument Serif, which has no bold weight
 let accent = LIME; // album colour of the current / last played song, lime by default
@@ -185,24 +170,46 @@ function paint(ms: number) {
   if (!ctx || !canvas || !link) return;
   if (playing) drawMusic(ctx, ms, accent);
   else drawSweep(ctx, ms % LOOP_MS, accent);
-  hat(ctx);
-  link.href = canvas.toDataURL("image/png");
+  const url = canvas.toDataURL("image/png");
+  if (url !== shown) link.href = shown = url; // the loop holds still for a good part of each pass
 }
+
+// The resting frame: bar full (or equaliser mid-bounce) in the accent colour, white "NS".
+const still = () => paint(playing ? 300 : 2600);
 
 function stop() {
   if (timer !== undefined) clearInterval(timer);
   timer = undefined;
 }
 
+/** Uses up one of today's passes. False when they are gone, or when that can't be remembered. */
+function takeRun(): boolean {
+  try {
+    const today = new Date().toDateString();
+    const [day, used] = (localStorage.getItem(DAY_KEY) ?? "").split("|");
+    const runs = day === today ? Number(used) || 0 : 0;
+    if (runs >= MAX_PER_DAY) return false;
+    localStorage.setItem(DAY_KEY, `${today}|${runs + 1}`);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/** One pass of the animation if today allows it, then still again. */
 function play() {
   stop();
-  if (document.visibilityState !== "visible" || matchMedia("(prefers-reduced-motion: reduce)").matches) {
-    // Background tabs are throttled to ~1 frame a second, so show a clean still frame instead of a stutter.
-    paint(2600); // bar full in the accent colour, white "NS"
+  if (document.visibilityState !== "visible" || matchMedia("(prefers-reduced-motion: reduce)").matches || !takeRun()) {
+    still();
     return;
   }
   started = performance.now();
-  timer = window.setInterval(() => paint(performance.now() - started), 1000 / FPS);
+  timer = window.setInterval(() => {
+    const ms = performance.now() - started;
+    if (ms < LOOP_MS) return paint(ms);
+    stop();
+    still();
+  }, 1000 / FPS);
 }
 
 /** Starts the animated favicon. Safe to call more than once. */
@@ -210,7 +217,8 @@ export function startAnimatedFavicon() {
   if (canvas || typeof document === "undefined") return;
   canvas = document.createElement("canvas");
   canvas.width = canvas.height = SIZE;
-  ctx = canvas.getContext("2d");
+  // Kept on the CPU: reading a GPU canvas back 20 times a second stalls the main thread.
+  ctx = canvas.getContext("2d", { willReadFrequently: true });
   if (!ctx) return;
 
   // Our own <link>, added last so it wins over the static SVG without removing it.
@@ -241,5 +249,6 @@ export function setFaviconTrack(color: string | null, isPlaying: boolean) {
   if (next === accent && nowPlaying === playing) return;
   accent = next;
   playing = nowPlaying;
-  if (canvas) play();
+  // A pass already running picks the change up by itself; a new song never starts one.
+  if (canvas && timer === undefined) still();
 }

@@ -1,3 +1,4 @@
+import LiveRing from "../ui/LiveRing";
 import { useState } from "react";
 import { createPortal } from "react-dom";
 import { Link } from "react-router";
@@ -138,6 +139,7 @@ export default function ProjectList({ projects, noVideo = false }: { projects: P
                             : "inline-flex items-center gap-1.5 rounded-lg border border-border-studio px-3 py-1.5 font-mono text-xs text-text-secondary transition-colors hover:border-text-secondary hover:text-text-primary"
                         }
                       >
+                        {l.kind === "live" && <LiveRing />}
                         <l.Icon size={13} aria-hidden />
                         {l.kind === "live"
                           ? "Live"

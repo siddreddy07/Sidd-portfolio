@@ -35,7 +35,7 @@ export default function ThemeToggle({ className = "" }: { className?: string }) 
           />
         </clipPath>
         <g clipPath={`url(#${clipId})`}>
-          <motion.circle animate={{ r: isDark ? 10 : 8 }} transition={{ ease: "easeInOut", duration: 0.35 }} cx="16" cy="16" />
+          <motion.circle initial={false} animate={{ r: isDark ? 10 : 8 }} transition={{ ease: "easeInOut", duration: 0.35 }} cx="16" cy="16" />
           <motion.g
             animate={{ rotate: isDark ? -100 : 0, scale: isDark ? 0.5 : 1, opacity: isDark ? 0 : 1 }}
             transition={{ ease: "easeInOut", duration: 0.35 }}

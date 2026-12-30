@@ -6,8 +6,6 @@ import Footer from "./Footer";
 import PageTransition from "./PageTransition";
 import FaviconSync from "./FaviconSync";
 import CommandPalette from "./CommandPalette";
-import Flurry from "../season/Flurry";
-import { XMAS } from "../../lib/season";
 
 export default function Layout() {
   const [palette, setPalette] = useState(false);
@@ -40,7 +38,6 @@ export default function Layout() {
         Skip to content
       </a>
       <FaviconSync />
-      {XMAS && <Flurry />}
       <Header onOpenPalette={() => setPalette(true)} />
       <main id="main" className="min-h-[70dvh]">
         {/* Old page fades out, then the new one rises in (and sets the scroll position). */}

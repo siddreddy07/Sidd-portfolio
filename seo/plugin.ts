@@ -50,6 +50,7 @@ function headTags(meta: PageMeta, verify: Verification) {
     `<meta name="twitter:image" content="${OG_IMAGE}" />`,
     `<meta name="twitter:image:alt" content="${esc(imageAlt)}" />`,
     `<meta name="theme-color" content="#080808" />`,
+    `<link rel="alternate" type="text/markdown" href="/llms.txt" title="Profile for AI assistants" />`,
   ];
   if (meta.type === "profile") tags.push(`<meta property="profile:username" content="${SITE.x.split("/").pop()}" />`);
   if (meta.type === "article") tags.push(`<meta property="article:author" content="${SITE.url}" />`);
@@ -76,7 +77,7 @@ const projectItem = (p: Project) =>
   `<li><h3><a href="/projects/${p.slug}">${esc(p.name)}</a> (${p.year})</h3><p>${esc(p.desc)}</p><p>${esc(p.tags.join(" · "))}</p></li>`;
 
 function homeBody() {
-  return `<header><h1>${esc(SITE.name)}</h1><p>${esc(SITE.role)} · ${esc(PROFILE.city)}, India · ${esc(SITE.availability)}</p><p>${contactLinks()}</p></header>
+  return `<header><h1>I'm ${esc(SITE.name)}, a full-stack developer.</h1><p>${esc(SITE.headline)}</p><p>${esc(SITE.role)} · ${esc(PROFILE.city)}, India · ${esc(SITE.availability)}</p><p>${contactLinks()}</p></header>
 <section><h2>About</h2><p>${esc(PROFILE.summary)}</p></section>
 <section><h2>Experience</h2><ul>${experience
     .filter((e) => e.type === "INTERNSHIP")
@@ -122,44 +123,100 @@ const AI_BOTS = ["GPTBot", "OAI-SearchBot", "ChatGPT-User", "ClaudeBot", "Claude
 const robots = () =>
   `User-agent: *\n${AI_BOTS.map((b) => `User-agent: ${b}`).join("\n")}\nAllow: /\nDisallow: /api/\n\nSitemap: ${SITE.url}/sitemap.xml\n`;
 
-// https://llmstxt.org: a plain summary for AI assistants answering questions about the site's owner.
-function llmsTxt() {
-  return `# ${SITE.name}
+// --- llms.txt (https://llmstxt.org) ---
+// llms.txt is the short map an AI agent reads first; llms-full.txt carries every detail so it needs no other page.
+// Both are written from the same data as the site, so they cannot drift from it.
 
-> ${SITE.name} (${PROFILE.alternateNames.join(", ")}) is a full stack developer focused on backend systems and AI applications, from ${PROFILE.city}, ${PROFILE.region}, India. ${SITE.availability}.
+const internships = experience.filter((e) => e.type === "INTERNSHIP");
+const projectUrl = (p: Project) => absUrl(`/projects/${p.slug}`);
+const mdLinks = (p: Project) => p.links.map((l) => `[${l.label}](${l.url})`).join(" · ");
+const sentence = (t: string) => (/[.!?]$/.test(t) ? t : `${t}.`);
+const skills = () => stack.map((g) => `- **${g.group}:** ${g.items.join(", ")}`).join("\n");
+const education = `${PROFILE.education.degree}, ${PROFILE.education.school} (Dec 2021 – Apr 2025), ${PROFILE.education.grade}`;
+
+const intro = () => `# ${SITE.name}
+
+> ${SITE.name} is a full-stack developer from ${PROFILE.city}, ${PROFILE.region}, India, focused on backend systems and AI applications. "${SITE.headline}" ${SITE.availability}.
 
 ${PROFILE.summary}
 
-## Links
+## Key facts
+
+- **Name:** ${SITE.name} (also written ${PROFILE.alternateNames.join(", ")})
+- **Role:** ${SITE.role}
+- **Location:** ${PROFILE.city}, ${PROFILE.region}, India
+- **Availability:** ${SITE.availability}
+- **Focus:** ${PROFILE.focus.join(", ")}
+- **Languages:** JavaScript, TypeScript, SQL
+- **Education:** ${education}
+- **Email:** ${SITE.email}
+
+## Contact and profiles
 
 - [Portfolio](${SITE.url}): projects, experience and contact
-- [Resume](${SITE.url}/resume): full resume (Google Drive)
-- [LinkedIn](${SITE.linkedin})
-- [GitHub](${SITE.github})
-- [X](${SITE.x})
-- Email: ${SITE.email}
+- [Resume](${SITE.url}/resume): the full resume
+- [LinkedIn](${SITE.linkedin}): work history
+- [GitHub](${SITE.github}): source code and activity
+- [X](${SITE.x}): updates`;
+
+function llmsTxt() {
+  return `${intro()}
 
 ## Experience
 
-${experience
-  .filter((e) => e.type === "INTERNSHIP")
-  .map((e) => `- **${e.role}, ${e.company}** (${e.years})\n${e.bullets.map((b) => `  - ${b}`).join("\n")}`)
-  .join("\n")}
+${internships.map((e) => `- **${e.role}, ${e.company}** (${e.years}): ${e.bullets[0]}`).join("\n")}
 
 ## Projects
 
-${projects.map((p) => `- [${p.name}](${absUrl(`/projects/${p.slug}`)}) (${p.year}): ${p.desc} Links: ${p.links.map((l) => `[${l.label}](${l.url})`).join(", ")}`).join("\n")}
+${projects.map((p) => `- [${p.name}](${projectUrl(p)}): ${sentence(p.descriptor || p.desc)}`).join("\n")}
 ${PROFILE.extraProjects.map((x) => `- ${x.name}: ${x.desc}`).join("\n")}
 
 ## Skills
 
-${stack.map((g) => `- ${g.group}: ${g.items.join(", ")}`).join("\n")}
+${skills()}
+
+## Optional
+
+- [Full profile](${SITE.url}/llms-full.txt): every role, every project in detail, and common questions, in one file
+- [All projects](${SITE.url}/projects): the project pages
+- [Sitemap](${SITE.url}/sitemap.xml)
+`;
+}
+
+function llmsFullTxt() {
+  return `${intro()}
+
+## Experience
+
+${internships.map((e) => `### ${e.role}, ${e.company} (${e.years})\n\n${e.bullets.map((b) => `- ${b}`).join("\n")}`).join("\n\n")}
+
+## Projects
+
+${projects
+  .map(
+    (p) => `### ${p.name} (${p.year}, ${p.type})
+
+${sentence(p.descriptor || p.desc)}
+
+${p.overview}
+
+${p.specs.map((s) => `- **${s.label}:** ${s.value}`).join("\n")}
+- **Built with:** ${p.tags.join(", ")}
+- **Links:** [Project page](${projectUrl(p)}) · ${mdLinks(p)}`,
+  )
+  .join("\n\n")}
+
+${PROFILE.extraProjects.map((x) => `### ${x.name}\n\n${x.desc}\n\n- **Built with:** ${x.tags.join(", ")}`).join("\n\n")}
+
+## Skills
+
+${skills()}
 
 ## Education
 
-- ${PROFILE.education.degree}, ${PROFILE.education.school} (Dec 2021 – Apr 2025), ${PROFILE.education.grade}
+- ${education}
 
-## FAQ
+## Common questions
 
 ${FAQ.map((f) => `### ${f.q}\n\n${f.a}`).join("\n\n")}
 `;
@@ -177,6 +234,15 @@ export default function seo(verify: Verification): Plugin {
     configResolved(config) {
       outDir = path.resolve(config.root, config.build.outDir);
       isBuild = config.command === "build";
+    },
+    // The same two files while developing, so they can be checked without a build.
+    configureServer(server) {
+      for (const [route, text] of [["/llms.txt", llmsTxt], ["/llms-full.txt", llmsFullTxt]] as const) {
+        server.middlewares.use(route, (_req, res) => {
+          res.setHeader("Content-Type", "text/plain; charset=utf-8");
+          res.end(text());
+        });
+      }
     },
     transformIndexHtml(html) {
       const home = homeMeta();
@@ -200,6 +266,7 @@ export default function seo(verify: Verification): Plugin {
       writeFileSync(path.join(outDir, "sitemap.xml"), sitemap(routes));
       writeFileSync(path.join(outDir, "robots.txt"), robots());
       writeFileSync(path.join(outDir, "llms.txt"), llmsTxt());
+      writeFileSync(path.join(outDir, "llms-full.txt"), llmsFullTxt());
     },
   };
 }

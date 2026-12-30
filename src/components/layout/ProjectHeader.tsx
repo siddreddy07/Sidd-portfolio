@@ -1,10 +1,9 @@
+import LiveRing from "../ui/LiveRing";
 import { FiHome, FiSearch } from "react-icons/fi";
 import { Link, useLocation, useNavigate } from "react-router";
 import type { Project } from "../../types";
 import { actionLinks } from "../../lib/projectLinks";
 import ThemeToggle from "../ui/ThemeToggle";
-import NavSnow from "../season/NavSnow";
-import { XMAS } from "../../lib/season";
 
 /** Navbar used on /projects/:slug: Back · / · Project name on the left, Live + GitHub icons on the right. */
 export default function ProjectHeader({ project, onOpenPalette }: { project: Project; onOpenPalette: () => void }) {
@@ -18,7 +17,6 @@ export default function ProjectHeader({ project, onOpenPalette }: { project: Pro
   return (
     <header className="sticky top-3 z-50 mx-auto max-w-3xl px-5 md:px-8">
       <div className="nav-glass relative flex h-14 items-center gap-3 rounded-2xl px-4 md:px-6">
-        {XMAS && <NavSnow />}
         <button
           type="button"
           onClick={goBack}
@@ -50,6 +48,7 @@ export default function ProjectHeader({ project, onOpenPalette }: { project: Pro
                     : "grid size-9 place-items-center rounded-md border border-border-studio transition-colors hover:border-text-secondary"
                 }
               >
+                {l.kind === "live" && <LiveRing />}
                 <l.Icon size={l.kind === "live" ? 14 : 16} aria-hidden />
                 {l.kind === "live" && "Live"}
               </a>

@@ -1,3 +1,4 @@
+import LiveRing from "../ui/LiveRing";
 import type { Project } from "../../types";
 import { actionLinks } from "../../lib/projectLinks";
 import { cn } from "../../lib/utils";
@@ -29,6 +30,7 @@ export default function ProjectActionBar({ project }: { project: Project }) {
                   l.kind === "live" ? "live-glossy" : "text-text-primary hover:bg-text-primary/10",
                 )}
               >
+                {l.kind === "live" && <LiveRing />}
                 <l.Icon size={14} aria-hidden />
                 {wide && (l.kind === "live" ? "Live" : "GitHub")}
               </a>
