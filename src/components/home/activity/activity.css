@@ -1,0 +1,42 @@
+/* The contribution squares: one hue (--graph, the album colour) stepped by lightness. The first declaration of each
+   pair is the fallback for browsers without relative colour; the second keeps pale or very dark album colours readable. */
+.gh-scale {
+  --gh-0: color-mix(in srgb, var(--text) 8%, transparent);
+  --gh-1: color-mix(in oklab, var(--graph) 40%, var(--bg));
+  --gh-2: color-mix(in oklab, var(--graph) 60%, var(--bg));
+  --gh-3: color-mix(in oklab, var(--graph) 80%, var(--bg));
+  --gh-4: var(--graph);
+}
+@supports (color: oklch(from red l c h)) {
+  .gh-scale {
+    --gh-1: oklch(from var(--graph) 0.41 calc(c * 0.6) h);
+    --gh-2: oklch(from var(--graph) 0.55 calc(c * 0.8) h);
+    --gh-3: oklch(from var(--graph) 0.69 min(c, 0.2) h);
+    --gh-4: oklch(from var(--graph) 0.86 min(c, 0.2) h);
+  }
+  :root[data-theme="light"] .gh-scale {
+    --gh-1: oklch(from var(--graph) 0.83 calc(c * 0.7) h);
+    --gh-2: oklch(from var(--graph) 0.72 calc(c * 0.85) h);
+    --gh-3: oklch(from var(--graph) 0.58 min(c, 0.2) h);
+    --gh-4: oklch(from var(--graph) 0.43 min(c, 0.2) h);
+  }
+}
+
+.gh-cell {
+  position: relative;
+  aspect-ratio: 1;
+  border-radius: 24%;
+  background: var(--gh-0);
+}
+.gh-cell > i {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+}
+.gh-cell[data-selected]::after {
+  content: "";
+  position: absolute;
+  inset: -2.5px;
+  border: 1.5px solid var(--text);
+  border-radius: 32%;
+}

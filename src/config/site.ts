@@ -20,10 +20,12 @@ export const NPM_PACKAGE_COUNT = 2;
 
 export const SUPPORT_LINE = "Node.js, Express, MongoDB, PostgreSQL, React.";
 
+// In page order, so the marker in the navbar only ever travels one way as you scroll. `sections` are the home
+// sections each link stands for; `to` is another page, or the home section it scrolls to.
 export const NAV_LINKS = [
-  { label: "Work", to: "/#work" },
-  { label: "Activity", to: "/#activity" },
-  { label: "Experience", to: "/#experience" },
-  { label: "Stack", to: "/#stack" },
-  { label: "Contact", to: "/#contact" },
+  { label: "Home", to: "/#top", sections: ["top"] },
+  { label: "About", to: "/#about", sections: ["about"] },
+  { label: "Projects", to: "/projects", sections: ["work", "activity"] },
+  { label: "Experience", to: "/#experience", sections: ["experience", "stack"] },
+  { label: "Contact", to: "/#contact", sections: ["contact"] },
 ] as const;

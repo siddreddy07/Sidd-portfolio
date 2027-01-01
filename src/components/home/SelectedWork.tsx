@@ -8,7 +8,6 @@ export default function SelectedWork() {
   return (
     <Section
       id="work"
-      index="02"
       label="Work"
       reveal={false}
       compact

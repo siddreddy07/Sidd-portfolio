@@ -241,7 +241,7 @@ function paintSky(ctx: Ctx, frame: Frame) {
 
     // Crescent moon.
     const mx = w * (small ? 0.83 : 0.84);
-    const my = h * (small ? 0.09 : 0.16);
+    const my = Math.max(h * (small ? 0.09 : 0.16), (small ? 13 : 24) + 6); // never cut off in a short frame
     const r = small ? 13 : 24;
     glow(ctx, mx, my, r * 7, "#8f9ae0", 0.3);
     const moon = document.createElement("canvas");

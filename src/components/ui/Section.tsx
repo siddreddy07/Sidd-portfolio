@@ -4,62 +4,40 @@ import Reveal from "./Reveal";
 
 export default function Section({
   id,
-  index,
   label,
   title,
-  aside,
   action,
-  decor,
   reveal = true,
   compact = false,
-  dotted = false,
   children,
 }: {
   id?: string;
-  index: string;
+  /** Names the section for screen readers. */
   label: string;
   /** A string, or an animated node such as <TextAnimate as="span">. */
   title?: ReactNode;
-  aside?: ReactNode;
   /** Small control shown on the title's line, at the right edge (e.g. a view switch). */
   action?: ReactNode;
-  /** Absolutely positioned extras placed against the section itself (e.g. a corner mascot), outside the reveal. */
-  decor?: ReactNode;
   /** Set false when the section animates its own parts. */
   reveal?: boolean;
   /** Less space around the content, for a section that has to fit on one screen. */
   compact?: boolean;
-  /** Replace the top border with a dashed line in the album colours, with a little more space above it. */
-  dotted?: boolean;
   children: ReactNode;
 }) {
   const Wrap = reveal ? Reveal : "div";
   return (
-    <section
-      id={id}
-      className={`relative ${compact ? "py-8 md:py-10" : "py-16 md:py-24"} ${dotted ? "mt-6 md:mt-12" : "border-t border-border-studio"}`}
-    >
-      {dotted && <span aria-hidden className="album-dots pointer-events-none absolute inset-x-0 top-0 h-0.5" />}
+    <section id={id} aria-label={label} className={`relative border-t border-border-studio ${compact ? "py-8 md:py-10" : "py-16 md:py-24"}`}>
       <Container>
         <Wrap>
-          <p className="flex items-center gap-3 font-mono text-xs uppercase tracking-widest text-text-secondary">
-            <span className="text-accent-text">{index}</span>
-            <span aria-hidden className="h-px w-8 bg-border-studio" />
-            {label}
-          </p>
           {title && (
-            <div className="mt-4 flex flex-col items-start gap-3 text-left">
-              <div className="flex w-full items-center justify-between gap-4">
-                <h2 className="max-w-3xl font-display text-[1.75rem] leading-[1.1] sm:text-4xl md:text-5xl">{title}</h2>
-                {action && <div className="shrink-0">{action}</div>}
-              </div>
-              {aside && <div>{aside}</div>}
+            <div className="flex w-full items-center justify-between gap-4">
+              <h2 className="max-w-3xl font-display text-[1.75rem] leading-[1.1] sm:text-4xl md:text-5xl">{title}</h2>
+              {action && <div className="shrink-0">{action}</div>}
             </div>
           )}
-          <div className={compact ? "mt-4" : "mt-8 md:mt-12"}>{children}</div>
+          <div className={title ? (compact ? "mt-4" : "mt-8 md:mt-10") : ""}>{children}</div>
         </Wrap>
       </Container>
-      {decor}
     </section>
   );
 }

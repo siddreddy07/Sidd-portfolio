@@ -8,7 +8,7 @@ export const PROFILE = {
   region: "Andhra Pradesh",
   country: "IN",
   summary:
-    "Full Stack Developer working with React, Next.js, Node.js, and databases like MongoDB and PostgreSQL. I've built and shipped web applications during internships and through personal projects, with recent work focused on AI agents, RAG, browser automation, and developer tools.",
+    "Full stack developer who builds and ships complete products, mostly with Node.js, React and Next.js on PostgreSQL and MongoDB. Most recent work is in AI: agents that take real actions, chat that answers from a company's own documents, and voice apps for small shops.",
   focus: ["AI agents", "RAG", "Browser automation", "Developer tools", "Backend systems"],
   education: {
     school: "Andhra University College of Engineering",
@@ -18,6 +18,9 @@ export const PROFILE = {
     end: "2025-04",
     grade: "CGPA 7.99 / 10.0",
   },
+  // Full company names where experience.json uses a short one.
+  companyNames: { TEN: "The Entrepreneurship Network (TEN)" } as Record<string, string>,
+  npmPackages: ["shipshot", "dbsmash", "@bsdk/ui", "@bsdk/server", "@bsdk/cli"],
   // Internship dates as ISO months, keyed by company name in experience.json.
   roleDates: {
     TEN: { start: "2025-01", end: "2025-05" },

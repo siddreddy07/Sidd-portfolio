@@ -27,6 +27,8 @@ const PERSON_ID = `${SITE.url}/#person`;
 const personRef = { "@id": PERSON_ID };
 const skills = stack.flatMap((g) => g.items);
 const internships = experience.filter((e) => e.type === "INTERNSHIP");
+/** The full company name, for readers who don't know the short one. */
+export const companyName = (company: string) => PROFILE.companyNames[company] ?? company;
 const linkOf = (p: Project, label: string) => p.links.find((l) => l.label === label)?.url;
 
 export const HOME_DESCRIPTION =
@@ -65,7 +67,7 @@ function person() {
         roleName: e.role,
         startDate: PROFILE.roleDates[e.company]?.start,
         endDate: PROFILE.roleDates[e.company]?.end,
-        alumniOf: { "@type": "Organization", name: e.company },
+        alumniOf: { "@type": "Organization", name: companyName(e.company), alternateName: e.company },
       })),
     ],
     hasCredential: {
@@ -114,9 +116,14 @@ export const FAQ: { q: string; a: string }[] = [
     q: "What is BSDK?",
     a: `BSDK is an embeddable AI chat SDK built by ${SITE.name}. Developers add a branded chat widget (@bsdk/ui) to a website and run the AI flow server-side (@bsdk/server), with document-grounded answers from Cohere embeddings and Pinecone retrieval, and streamed responses through the Vercel AI SDK.`,
   },
+  // One answer per main project, so a search for the project also leads to its author.
+  ...["shipshot", "bolbhai", "mew-claw", "formly"].flatMap((slug) => {
+    const p = projects.find((x) => x.slug === slug);
+    return p ? [{ q: `What is ${p.name}?`, a: `${p.name} is a project by ${SITE.name}. ${p.desc} More: ${SITE.url}/projects/${p.slug}` }] : [];
+  }),
   {
     q: `Where has ${SITE.name} worked?`,
-    a: internships.map((e) => `${e.role} at ${e.company} (${e.years}): ${e.bullets[0]}`).join(" "),
+    a: internships.map((e) => `${e.role} at ${companyName(e.company)}, ${e.years}. ${e.bullets[0]}`).join(" "),
   },
   {
     q: `What are ${SITE.name}'s technical skills?`,

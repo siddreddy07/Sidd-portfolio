@@ -1,0 +1,11 @@
+/* The painting hung as a picture. Its sky fades out at the top for the full-page version, so the frame supplies
+   the colour behind it, and the foot keeps a hard edge instead of melting into the page. */
+.hero-frame {
+  background: linear-gradient(#a9d0f3, #d8e8f2 70%, #eef1ec);
+}
+:root[data-theme="dark"] .hero-frame {
+  background: linear-gradient(#0b0c1a, #22204a 70%, #14162c);
+}
+.hero-frame .scenery {
+  mask-image: none !important;
+}

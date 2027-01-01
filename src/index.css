@@ -121,37 +121,6 @@ html[data-theme-vt="active"] *::after {
   transition: none !important;
 }
 
-/* Animated shiny text (ui/AnimatedShinyText.tsx, from Magic UI). The base colour is a dimmed text tone and a
-   highlight band in the full text colour sweeps across, so it reads correctly in both themes. */
-.shiny-text {
-  color: color-mix(in srgb, var(--text) 62%, transparent);
-  background-image: linear-gradient(to right, transparent, var(--text) 50%, transparent);
-  background-size: var(--shiny-width) 100%;
-  background-repeat: no-repeat;
-  background-position: 0 0;
-  -webkit-background-clip: text;
-  background-clip: text;
-  animation: shiny-text 8s infinite;
-}
-@keyframes shiny-text {
-  0%,
-  90%,
-  100% {
-    background-position: calc(-100% - var(--shiny-width)) 0;
-  }
-  30%,
-  60% {
-    background-position: calc(100% + var(--shiny-width)) 0;
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .shiny-text {
-    animation: none;
-    background-image: none;
-    color: var(--text);
-  }
-}
-
 /* "New" corner ribbon: a glossy diagonal sash across the top-left of a card's image. Coloured from the latest Spotify
    album (same --album-hl / --album-hl2 as the footer name), theme accent when unknown. The colour drifts and a shine
    sweeps across. Text uses --album-on, the contrast colour picked for that album. */
@@ -298,27 +267,6 @@ section[id] {
   background: linear-gradient(180deg, rgb(255 255 255 / 0.5), transparent 45%);
 }
 
-/* Navbar: a light frosted pane with no border, lifted by a soft shadow. */
-.nav-glass {
-  --pane: 72%;
-  background: color-mix(in srgb, var(--surface) var(--pane), transparent);
-  -webkit-backdrop-filter: blur(14px) saturate(140%);
-  backdrop-filter: blur(14px) saturate(140%);
-  box-shadow: 0 8px 24px -14px rgb(0 0 0 / 0.6);
-}
-:root[data-theme="light"] .nav-glass {
-  box-shadow: 0 8px 24px -16px rgb(21 20 15 / 0.35);
-}
-/* The mobile menu holds large text, so its pane is denser to stay readable. */
-.nav-glass-menu {
-  --pane: 92%;
-}
-@media (prefers-reduced-transparency: reduce) {
-  .nav-glass {
-    --pane: 98%;
-  }
-}
-
 /* Search palette: frosted glass panel, and the selected row as a soft album-colour gradient. */
 .glass-panel {
   background: color-mix(in srgb, var(--surface) 62%, transparent);
@@ -348,26 +296,6 @@ section[id] {
     inset 0 1px 0 rgb(255 255 255 / 0.4),
     inset 0 -1px 0 rgb(0 0 0 / 0.12),
     inset 0 0 0 1px rgb(255 255 255 / 0.08);
-}
-
-/* Dashed divider (Section dotted): short square-ended slices filled with the album gradient, fading out at both
-   ends. Follows the theme accent until a cover's colours are known. */
-.album-dots {
-  background: linear-gradient(90deg, transparent, var(--color-album) 18%, var(--color-album-2) 82%, transparent);
-  -webkit-mask: repeating-linear-gradient(90deg, #000 0 8px, transparent 8px 14px);
-  mask: repeating-linear-gradient(90deg, #000 0 8px, transparent 8px 14px);
-}
-/* While Spotify is playing, a bright band sweeps across the dashes from left to right. */
-:root[data-spotify-playing] .album-dots {
-  background:
-    linear-gradient(90deg, transparent, rgb(255 255 255 / 0.95), transparent) -50% 0 / 30% 100% no-repeat,
-    linear-gradient(90deg, transparent, var(--color-album) 18%, var(--color-album-2) 82%, transparent);
-  animation: album-dots-shimmer 2.8s ease-in-out infinite;
-}
-@keyframes album-dots-shimmer {
-  to {
-    background-position: 150% 0, 0 0;
-  }
 }
 
 /* "Live" button on the project pages: liquid glass with one colour (the theme accent: cream in dark, ink in light)
@@ -462,37 +390,4 @@ section[id] {
 }
 @media (prefers-reduced-motion: reduce) {
   .live-ring::before { animation: none; rotate: 200deg; }
-}
-
-/* Footer name: a top-to-bottom gradient from the latest Spotify album's colours (stone tones when unknown): bright at
-   the top, deepening to dark at the base. Only the lower part moves: soft blobs of colour float about down there. */
-.footer-gradient {
-  --top: color-mix(in srgb, var(--album-hl, #a7a196) 70%, #fff);
-  --mid: var(--album-hl, #8c867e);
-  --low: var(--album-hl2, #6b665e);
-  --base: color-mix(in srgb, var(--album-hl2, #6b665e) 35%, #000);
-  background-image:
-    radial-gradient(closest-side, color-mix(in srgb, var(--low) 55%, #fff) 0%, transparent 100%),
-    radial-gradient(closest-side, color-mix(in srgb, var(--mid) 60%, #fff) 0%, transparent 100%),
-    radial-gradient(closest-side, var(--low) 0%, transparent 100%),
-    linear-gradient(to bottom, var(--top) 0%, var(--mid) 38%, var(--low) 72%, var(--base) 100%);
-  background-size: 38% 62%, 30% 52%, 44% 70%, 100% 100%;
-  background-repeat: no-repeat;
-  background-position: 12% 100%, 82% 70%, 50% 90%, 0 0;
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
-  opacity: 0.9;
-  animation: footer-float 7s ease-in-out infinite alternate;
-}
-@keyframes footer-float {
-  0% { background-position: 12% 100%, 82% 70%, 50% 90%, 0 0; }
-  50% { background-position: 40% 62%, 60% 100%, 72% 100%, 0 0; }
-  100% { background-position: 70% 90%, 24% 66%, 28% 78%, 0 0; }
-}
-[data-offscreen] .footer-gradient {
-  animation-play-state: paused;
-}
-@media (prefers-reduced-motion: reduce) {
-  .footer-gradient { animation-duration: 21s; }
 }

@@ -1,18 +1,17 @@
-/* The page scrolls normally: the track is tall and the stage sticks under the navbar while the plane flies. */
-.rm-track {
-  --h: min(100svh - 5.75rem, 42rem);
-  height: calc(var(--h) + 170svh);
-}
+/* The page scrolls normally: the stage sticks under the navbar for as long as the spacer below it lasts. */
 .rm-stage {
   position: sticky;
-  top: max(5rem, calc((100svh - var(--h)) / 2 + 2rem));
-  display: flex;
-  flex-direction: column;
-  gap: 0.5rem;
-  height: var(--h);
+  /* Centred in the screen below the navbar. --stage is the stage's measured height. */
+  top: max(5rem, calc((100svh - var(--stage, 34rem)) / 2 + 2rem));
+}
+.rm-travel {
+  height: 85svh;
+}
+.rm-map {
+  height: clamp(9.5rem, 26svh, 15rem);
 }
 
-/* The plane is the contact section's dart, at map size. */
+/* The dart from PaperPlane.tsx, at map size. */
 .rm-flyer {
   position: absolute;
   top: 0;
@@ -23,7 +22,7 @@
   will-change: transform;
 }
 .rm-flyer .rm-plane.ct-plane {
-  --w: 76px;
+  --w: 68px;
   top: 0;
   left: 0;
   margin: 0 0 0 calc(var(--w) / -2);
@@ -31,20 +30,6 @@
 }
 .rm-flyer .ct-body span {
   transition: none;
-}
-.rm-bob {
-  animation: rm-bob 2.4s ease-in-out infinite alternate paused;
-}
-.rm-stage[data-parked] .rm-bob {
-  animation-play-state: running;
-}
-@keyframes rm-bob {
-  from {
-    transform: translate3d(0, -3px, 0);
-  }
-  to {
-    transform: translate3d(0, -10px, 0);
-  }
 }
 .rm-shadow {
   position: absolute;
@@ -55,29 +40,8 @@
   background: radial-gradient(closest-side, var(--ct-shadow), transparent);
 }
 
-/* A ring spreads from the stop the plane lands on. */
-.rm-ripple {
-  opacity: 0;
-  transform-box: fill-box;
-  transform-origin: center;
-}
-.rm-ripple[data-on] {
-  animation: rm-ripple 1.1s ease-out;
-}
-@keyframes rm-ripple {
-  from {
-    opacity: 0.8;
-    transform: scale(0.5);
-  }
-  to {
-    opacity: 0;
-    transform: scale(1.8);
-  }
-}
-
-
 @media (max-width: 639px) {
   .rm-flyer .rm-plane.ct-plane {
-    --w: 56px;
+    --w: 52px;
   }
 }

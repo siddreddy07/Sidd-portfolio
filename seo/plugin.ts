@@ -8,7 +8,8 @@ import { SITE } from "../src/config/site";
 import { experience, projects } from "../src/data";
 import { PROFILE } from "../src/data/profile";
 import { stack } from "../src/data/stack";
-import { absUrl, allRoutes, FAQ, homeMeta, OG_IMAGE, type PageMeta } from "../src/lib/seo";
+import { posterFor } from "../src/lib/media";
+import { absUrl, allRoutes, companyName, FAQ, homeMeta, OG_IMAGE, type PageMeta } from "../src/lib/seo";
 import type { Project } from "../src/types";
 
 const HEAD = /<!--seo:head-->[\s\S]*?<!--\/seo:head-->/;
@@ -52,6 +53,8 @@ function headTags(meta: PageMeta, verify: Verification) {
     `<meta name="theme-color" content="#080808" />`,
     `<link rel="alternate" type="text/markdown" href="/llms.txt" title="Profile for AI assistants" />`,
   ];
+  // "These profiles are the same person as this site."
+  for (const profile of [SITE.github, SITE.linkedin, SITE.x]) tags.push(`<link rel="me" href="${profile}" />`);
   if (meta.type === "profile") tags.push(`<meta property="profile:username" content="${SITE.x.split("/").pop()}" />`);
   if (meta.type === "article") tags.push(`<meta property="article:author" content="${SITE.url}" />`);
   if (verify.google) tags.push(`<meta name="google-site-verification" content="${esc(verify.google)}" />`);
@@ -81,7 +84,7 @@ function homeBody() {
 <section><h2>About</h2><p>${esc(PROFILE.summary)}</p></section>
 <section><h2>Experience</h2><ul>${experience
     .filter((e) => e.type === "INTERNSHIP")
-    .map((e) => `<li><h3>${esc(e.role)} · ${esc(e.company)} (${esc(e.years)})</h3><ul>${e.bullets.map((b) => `<li>${esc(b)}</li>`).join("")}</ul></li>`)
+    .map((e) => `<li><h3>${esc(e.role)} · ${esc(companyName(e.company))} (${esc(e.years)})</h3><ul>${e.bullets.map((b) => `<li>${esc(b)}</li>`).join("")}</ul></li>`)
     .join("")}</ul></section>
 <section><h2>Projects</h2><ul>${projects.map(projectItem).join("")}${PROFILE.extraProjects
     .map((x) => `<li><h3>${esc(x.name)}</h3><p>${esc(x.desc)}</p><p>${esc(x.tags.join(" · "))}</p></li>`)
@@ -111,18 +114,26 @@ function bodyFor(meta: PageMeta) {
 
 // --- Crawler files ---
 
+// The pictures that belong to a page, so image search can tie them to it.
+function imagesFor(route: string) {
+  if (route === "/") return [`${SITE.url}/profile-bw.jpg`];
+  const project = projects.find((p) => route === `/projects/${p.slug}`);
+  const poster = project && posterFor(project);
+  return poster ? [poster.startsWith("/") ? `${SITE.url}${poster}` : poster] : [];
+}
+
 function sitemap(routes: PageMeta[]) {
   const today = new Date().toISOString().slice(0, 10);
   const urls = routes
-    .map((r) => `  <url>\n    <loc>${absUrl(r.path)}</loc>\n    <lastmod>${today}</lastmod>\n    <priority>${r.path === "/" ? "1.0" : r.path === "/projects" ? "0.8" : "0.7"}</priority>\n  </url>`)
+    .map((r) => `  <url>\n    <loc>${absUrl(r.path)}</loc>\n    <lastmod>${today}</lastmod>\n    <priority>${r.path === "/" ? "1.0" : r.path === "/projects" ? "0.8" : "0.7"}</priority>\n${imagesFor(r.path).map((i) => `    <image:image><image:loc>${esc(i)}</image:loc></image:image>\n`).join("")}  </url>`)
     .join("\n");
-  return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls}\n</urlset>\n`;
+  return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">\n${urls}\n</urlset>\n`;
 }
 
 // Search engines and AI answer engines are all welcome; only the serverless API is off limits.
 const AI_BOTS = ["GPTBot", "OAI-SearchBot", "ChatGPT-User", "ClaudeBot", "Claude-SearchBot", "Claude-User", "PerplexityBot", "Perplexity-User", "Google-Extended", "Applebot-Extended", "CCBot", "Meta-ExternalAgent", "Amazonbot", "DuckAssistBot", "MistralAI-User", "cohere-ai", "Bytespider"];
 const robots = () =>
-  `User-agent: *\n${AI_BOTS.map((b) => `User-agent: ${b}`).join("\n")}\nAllow: /\nDisallow: /api/\n\nSitemap: ${SITE.url}/sitemap.xml\n`;
+  `# ${SITE.name}, full stack developer. Crawlers and AI assistants are welcome.\n# Profile for AI assistants: ${SITE.url}/llms.txt (short) and ${SITE.url}/llms-full.txt (everything)\n\nUser-agent: *\n${AI_BOTS.map((b) => `User-agent: ${b}`).join("\n")}\nAllow: /\nDisallow: /api/\n\nSitemap: ${SITE.url}/sitemap.xml\n`;
 
 // --- llms.txt (https://llmstxt.org) ---
 // llms.txt is the short map an AI agent reads first; llms-full.txt carries every detail so it needs no other page.
@@ -152,6 +163,14 @@ ${PROFILE.summary}
 - **Education:** ${education}
 - **Email:** ${SITE.email}
 
+## Which ${SITE.shortName} this is
+
+Several people share this name. This one is a software developer from ${PROFILE.city}, India, who studied at ${PROFILE.education.school} (2021–2025), uses the GitHub handle siddreddy07, and owns ${SITE.url}.
+
+## Published on npm
+
+${PROFILE.npmPackages.map((n) => `- [${n}](https://www.npmjs.com/package/${n})`).join("\n")}
+
 ## Contact and profiles
 
 - [Portfolio](${SITE.url}): projects, experience and contact
@@ -165,7 +184,7 @@ function llmsTxt() {
 
 ## Experience
 
-${internships.map((e) => `- **${e.role}, ${e.company}** (${e.years}): ${e.bullets[0]}`).join("\n")}
+${internships.map((e) => `- **${e.role}, ${companyName(e.company)}** (${e.years}): ${e.bullets.join(" ")}`).join("\n")}
 
 ## Projects
 
@@ -189,7 +208,7 @@ function llmsFullTxt() {
 
 ## Experience
 
-${internships.map((e) => `### ${e.role}, ${e.company} (${e.years})\n\n${e.bullets.map((b) => `- ${b}`).join("\n")}`).join("\n\n")}
+${internships.map((e) => `### ${e.role}, ${companyName(e.company)} (${e.years})\n\n${e.bullets.map((b) => `- ${b}`).join("\n")}`).join("\n\n")}
 
 ## Projects
 

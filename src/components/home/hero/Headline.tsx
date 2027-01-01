@@ -2,6 +2,7 @@ import { useEffect, useRef } from "react";
 import gsap from "gsap";
 import { useGSAP } from "@gsap/react";
 import { SCENES, type Scene, type Segment } from "./scenes";
+import { introPending } from "./intro";
 
 gsap.registerPlugin(useGSAP);
 
@@ -126,10 +127,12 @@ export default function Headline({ scene, preview, onGo }: { scene: Scene; previ
       if (still) return;
 
       if (from === to) {
-        // First visit: the sentence rises into place, once.
-        running.current = gsap
-          .timeline()
-          .from(letters(to), { y: "0.5em", autoAlpha: 0, duration: 0.7, ease: "power3.out", stagger: 0.018 });
+        // First visit: the sentence rises into place, once, as the middle beat of the hero's load sequence.
+        if (introPending()) {
+          running.current = gsap
+            .timeline({ delay: 0.4 })
+            .from(letters(to), { y: "0.5em", opacity: 0, duration: 0.55, ease: "power3.out", stagger: 0.012 });
+        }
         return;
       }
 

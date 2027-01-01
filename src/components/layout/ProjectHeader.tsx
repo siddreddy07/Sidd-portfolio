@@ -16,7 +16,7 @@ export default function ProjectHeader({ project, onOpenPalette }: { project: Pro
 
   return (
     <header className="sticky top-3 z-50 mx-auto max-w-3xl px-5 md:px-8">
-      <div className="nav-glass relative flex h-14 items-center gap-3 rounded-2xl px-4 md:px-6">
+      <div className="nav-liquid relative flex h-14 items-center gap-3 rounded-xl px-4 md:px-6">
         <button
           type="button"
           onClick={goBack}

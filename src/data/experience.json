@@ -8,9 +8,9 @@
       "companyUrl": "https://github.com/siddreddy07",
       "type": "INTERNSHIP",
       "bullets": [
-        "Built 6+ API endpoints for an HRMS: employee onboarding, roles and access control.",
-        "Built a shopping cart, wishlist and product filters in React. Moved the filter state into one context so it no longer gets passed down through 3 levels of components.",
-        "Wrote shared request-validation middleware with consistent error responses, so each module stopped repeating the same checks."
+        "Built HRMS backend APIs in Node.js, Express and MongoDB, so HR teams can onboard employees and control who sees what.",
+        "Built a React cart, wishlist and filters, so shoppers could save products and narrow down their choices.",
+        "Wrote one shared request-validation layer, so bad input is rejected the same way on every endpoint."
       ]
     },
     {
@@ -20,9 +20,9 @@
       "companyUrl": "https://github.com/siddreddy07",
       "type": "INTERNSHIP",
       "bullets": [
-        "Built a leaderboard API with MongoDB aggregations, so ranking happens in the database instead of in app code.",
-        "Cut database round trips by 50% in interview scheduling by rewriting the queries with aggregation joins.",
-        "Moved auth tokens to httpOnly cookies, added CSRF checks, and put Redis-backed rate limiting on the API."
+        "Built a leaderboard API in Node.js and MongoDB, where ranking runs inside the database.",
+        "Combined interview-scheduling queries into MongoDB aggregations to cut database round trips.",
+        "Moved login to httpOnly cookies with CSRF checks, and added Redis rate limiting to stop request spam."
       ]
     },
     {

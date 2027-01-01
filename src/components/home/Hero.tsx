@@ -1,4 +1,6 @@
 import { useEffect, useState } from "react";
+import gsap from "gsap";
+import { useGSAP } from "@gsap/react";
 import { FaLinkedinIn } from "react-icons/fa";
 import { FiMail } from "react-icons/fi";
 import { SiGithub, SiSpotify, SiX } from "react-icons/si";
@@ -11,11 +13,16 @@ import NowPlaying from "./NowPlaying";
 import Scenery from "../art/Scenery";
 import { heroLayers } from "../art/heroLayers";
 import Job from "./hero/Job";
+import LocalTime from "./hero/LocalTime";
+import { introDone, introPending } from "./hero/intro";
+import "./hero/hero.css";
 
-// The portrait beside the name. Click to turn it over to the black and white one.
+gsap.registerPlugin(useGSAP);
+
+// The portrait, hung over the edge of the painting. Click to turn it over to the black and white one.
 function Portrait() {
   const [flipped, setFlipped] = useState(false);
-  const face = "absolute inset-0 size-full rounded-full object-cover [backface-visibility:hidden]";
+  const face = "absolute inset-0 size-full rounded-2xl object-cover [backface-visibility:hidden]";
 
   return (
     <button
@@ -24,11 +31,11 @@ function Portrait() {
       aria-pressed={flipped}
       aria-label="Black and white photo"
       title="Click to flip"
-      className="relative size-12 shrink-0 sm:size-14 cursor-pointer rounded-full [perspective:500px] active:scale-95"
+      className="relative size-20 shrink-0 cursor-pointer rounded-[1.25rem] bg-bg-studio p-1 shadow-lg [perspective:600px] active:scale-95 sm:size-24"
     >
-      <span className={`absolute inset-0 transition-transform duration-500 [transform-style:preserve-3d] ${flipped ? "[transform:rotateY(180deg)]" : ""}`}>
-        <img src="/DP.jpeg" alt="" width={56} height={56} className={face} />
-        <img src="/profile-bw.jpg" alt="" width={56} height={56} className={`${face} [transform:rotateY(180deg)]`} />
+      <span className={`relative block size-full transition-transform duration-500 [transform-style:preserve-3d] ${flipped ? "[transform:rotateY(180deg)]" : ""}`}>
+        <img src="/DP.jpeg" alt="" width={96} height={96} className={face} />
+        <img src="/profile-bw.jpg" alt="" width={96} height={96} className={`${face} [transform:rotateY(180deg)]`} />
       </span>
     </button>
   );
@@ -48,7 +55,7 @@ function Spotify({ track }: { track: Track }) {
     <Popover>
       <PopoverTrigger
         aria-label={label}
-        className="group relative grid size-10 cursor-pointer place-items-center rounded-lg text-[#1db954] transition-all duration-200 hover:-translate-y-0.5 hover:bg-surface-studio active:scale-90 data-[state=open]:bg-surface-studio data-[state=open]:[&>span]:hidden"
+        className="group relative grid size-10 cursor-pointer place-items-center rounded-lg text-[#1db954] transition-all duration-200 hover:bg-text-primary/10 active:scale-90 data-[state=open]:bg-text-primary/10 data-[state=open]:[&>span]:hidden"
       >
         <SiSpotify size={18} aria-hidden />
         <Tooltip label={track.playing ? "Now playing" : "Last played"} />
@@ -60,9 +67,10 @@ function Spotify({ track }: { track: Track }) {
   );
 }
 
+// One dock, so the row reads as a group and stays legible over the painted sea.
 function Links({ track }: { track: Track | null }) {
   return (
-    <ul className="flex justify-center gap-1">
+    <ul className="flex justify-center gap-0.5 rounded-xl border border-text-secondary/25 bg-surface-studio/70 p-1 shadow-sm backdrop-blur-md">
       {links.map(({ label, href, Icon }) => (
         <li key={label}>
           <a
@@ -70,7 +78,7 @@ function Links({ track }: { track: Track | null }) {
             target={href.startsWith("mailto:") ? undefined : "_blank"}
             rel="noreferrer"
             aria-label={label}
-            className="group relative grid size-10 place-items-center rounded-lg text-text-primary/85 transition-all duration-200 hover:-translate-y-0.5 hover:bg-surface-studio hover:text-text-primary"
+            className="group relative grid size-10 place-items-center rounded-lg text-text-primary/85 transition-all duration-200 hover:bg-text-primary/10 hover:text-text-primary active:scale-90"
           >
             <Icon size={17} aria-hidden />
             <Tooltip label={label} />
@@ -90,33 +98,63 @@ export default function Hero() {
   const track = useNowPlaying();
   // The graph only takes the album colour for real Spotify data; it stays green on the demo song.
   useAlbumAccent(useAlbumColors(track && !track.demo ? track.image : null));
-  // Flag on <html> while a real song is playing right now (not the demo, not "last played"); the contact divider shimmers.
-  const playing = !!track?.playing && !track.demo;
-  useEffect(() => {
-    document.documentElement.toggleAttribute("data-spotify-playing", playing);
-  }, [playing]);
+
+  // One load sequence for the navbar and the first screen, top to bottom, done in about 1.4s. The headline's own
+  // letters are the middle beat (see Headline). Only transform, opacity and clip-path move, and nothing is hidden
+  // with visibility, so everything stays clickable.
+  useGSAP(() => {
+    if (!introPending()) return;
+    const all = (name: string) => gsap.utils.toArray<HTMLElement>(`[data-intro="${name}"]`);
+    const tl = gsap.timeline({ defaults: { ease: "power3.out", duration: 0.5 }, onComplete: introDone });
+    const rise = (name: string, at: number, vars: gsap.TweenVars = {}) => {
+      const els = all(name);
+      if (els.length) tl.from(els, { y: 16, opacity: 0, clearProps: "transform,opacity", ...vars }, at);
+    };
+    rise("nav", 0, { y: -18 });
+    // The painting opens from the middle like a pair of shutters while the scene settles back into place.
+    tl.fromTo(
+      all("banner"),
+      { clipPath: "inset(0% 50% 0% 50% round 12px)" },
+      { clipPath: "inset(0% 0% 0% 0% round 12px)", duration: 0.8, ease: "power3.inOut", clearProps: "clipPath" },
+      0.05,
+    );
+    tl.from(all("scene"), { scale: 1.14, duration: 1.2, ease: "power2.out", clearProps: "transform" }, 0.05);
+    rise("portrait", 0.55, { y: 28, scale: 0.85, rotation: -8 });
+    rise("name", 0.65, { x: -14, y: 0 });
+    rise("chip", 0.8, { stagger: 0.08 });
+    rise("links", 0.95);
+  });
 
   return (
-    // A full first screen with the intro in its exact middle; the bottom padding offsets the navbar above.
-    <section className="relative isolate flex min-h-[calc(100svh-3.5rem)] flex-col justify-center py-4 pb-6 sm:py-6 sm:pb-14">
-      <Scenery layers={heroLayers} from="top" />
-      <Container className="w-full">
-        <div className="flex flex-col items-center text-center">
-          <div className="flex items-center gap-3">
-            <Portrait />
-            <p className="text-sm text-text-secondary">Visakhapatnam, India</p>
+    // The first screen: a slim strip of the painting, then who and what. Short enough that About shows beneath it.
+    <section id="top" className="relative pb-8 pt-6">
+      <Container>
+        <div data-intro="banner" className="hero-frame relative isolate h-[7.5rem] overflow-hidden sm:h-44 rounded-xl border border-border-studio">
+          <div data-intro="scene" className="absolute inset-0">
+            <Scenery layers={heroLayers} from="top" />
+          </div>
+          <LocalTime />
+        </div>
+
+        {/* flow-root keeps the overlap margin inside, so the dock is measured from the foot of the painting. */}
+        <div className="relative flow-root">
+          <div className="relative z-10 -mt-7 flex w-fit max-w-full items-end gap-3 pl-3 sm:-mt-10 sm:gap-4 sm:pl-6">
+            <div data-intro="portrait">
+              <Portrait />
+            </div>
+            {/* Who (h1), then what (the line in Job, the only part that changes). */}
+            <h1 data-intro="name" className="min-w-0 pb-0.5">
+              <span className="block font-display text-[1.6rem] leading-none text-text-primary sm:text-[1.9rem]">{SITE.shortName}</span>
+              <span className="mt-1 block text-[13px] leading-4 text-text-secondary sm:text-sm">Full-stack developer</span>
+            </h1>
           </div>
 
-          {/* One introduction in two beats: who (h1), then what (the line in Job, the only part that changes). */}
-          <h1 className="mt-3 max-w-[20ch] text-balance font-display text-[clamp(1.5rem,min(7vw,4.6svh),2.25rem)] leading-tight text-text-secondary sm:mt-4 sm:max-w-none">
-            I’m <span className="text-text-primary">{SITE.shortName}</span>, a full-stack developer.
-          </h1>
-
-          <div className="mt-1 w-full">
+          <div className="mt-4 flex flex-col items-center text-center sm:mt-6">
             <Job />
           </div>
 
-          <div className="mt-3 sm:mt-4">
+          {/* Beside the name where there is room, after the requests on a phone. */}
+          <div data-intro="links" className="relative z-20 mt-3 flex justify-center sm:absolute sm:right-0 sm:top-3 sm:mt-0">
             <Links track={track} />
           </div>
         </div>

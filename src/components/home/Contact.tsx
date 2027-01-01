@@ -1,164 +1,149 @@
 import { useEffect, useRef, useState } from "react";
-import { createPortal } from "react-dom";
+import gsap from "gsap";
+import { useGSAP } from "@gsap/react";
+import { FiArrowUpRight } from "react-icons/fi";
 import { SITE } from "../../config/site";
-import Section from "../ui/Section";
-import PaperPlane from "./contact/PaperPlane";
-import { fly, REST, TRAIL } from "./contact/flight";
-import "./contact/contact.css";
 
-// Press the paper plane and it takes a turn across the screen, then comes home and stays until it is pressed again.
+gsap.registerPlugin(useGSAP);
 
-const elsewhere = [
-  { label: "Resume", href: SITE.resume },
+// The page ends on the address itself. Its letters rise into place once, then lift
+// and take the colour of the playing song wherever the cursor or finger is. Tapping it copies it.
+
+const links = [
   { label: "LinkedIn", href: SITE.linkedin },
   { label: "GitHub", href: SITE.github },
   { label: "X", href: SITE.x },
 ];
 
-const pill = "inline-flex min-h-11 items-center justify-center rounded-full px-5 text-sm transition-[transform,background-color] active:scale-[0.97]";
+const [user, domain] = SITE.email.split("@");
+const REACH = 110; // px around the pointer that the letters answer to
+
+const letters = (text: string) =>
+  Array.from(text, (c, i) => (
+    <span key={i} data-rise className="inline-block">
+      <span data-letter className="inline-block">
+        {c}
+      </span>
+    </span>
+  ));
 
 export default function Contact() {
-  const home = useRef<HTMLDivElement>(null);
-  const resting = useRef<HTMLDivElement>(null);
-  const sky = useRef<HTMLDivElement>(null);
-  const air = useRef<HTMLDivElement>(null);
-  const flyer = useRef<HTMLDivElement>(null);
-  const takeOff = useRef<() => void>(() => {});
-  const [copied, setCopied] = useState("");
+  const root = useRef<HTMLElement>(null);
+  const address = useRef<HTMLSpanElement>(null);
+  const [copied, setCopied] = useState<"yes" | "selected" | null>(null);
 
   useEffect(() => {
     if (!copied) return;
-    const id = setTimeout(() => setCopied(""), 2200);
+    const id = setTimeout(() => setCopied(null), 2400);
     return () => clearTimeout(id);
   }, [copied]);
 
-  useEffect(() => {
-    const stage = home.current!;
-    const body = resting.current!;
-    const plane = sky.current!.querySelector<HTMLElement>(".ct-flyer")!;
-    const layer = air.current!;
-    const trail = Array.from(layer.querySelectorAll<HTMLElement>(":scope > span"));
-    const still = window.matchMedia("(prefers-reduced-motion: reduce)");
-    let flight: Animation[] = [];
-    let stop = () => {};
-    body.style.transform = REST;
+  useGSAP(
+    () => {
+      gsap.matchMedia().add("(prefers-reduced-motion: no-preference)", () => {
+        const area = address.current!;
+        const rise = gsap.from(root.current!.querySelectorAll("[data-rise]"), {
+          yPercent: 125,
+          duration: 0.8,
+          stagger: 0.022,
+          ease: "expo.out",
+          paused: true,
+        });
+        const seen = new IntersectionObserver(
+          ([e]) => {
+            if (!e.isIntersecting) return;
+            rise.play();
+            seen.disconnect();
+          },
+          { threshold: 0.4 },
+        );
+        seen.observe(area);
 
-    const land = () => {
-      stop();
-      flight.forEach((animation) => animation.cancel());
-      flight = [];
-      delete stage.dataset.flying;
-      delete sky.current?.dataset.flying;
-    };
+        const all = gsap.utils.toArray<HTMLElement>(area.querySelectorAll("[data-letter]"));
+        const lift = all.map((el) => gsap.quickTo(el, "y", { duration: 0.35, ease: "power3.out" }));
+        const near = (e: PointerEvent) => {
+          all.forEach((el, i) => {
+            const box = el.parentElement!.getBoundingClientRect();
+            const d = Math.hypot(e.clientX - (box.left + box.width / 2), e.clientY - (box.top + box.height / 2));
+            const pull = Math.max(0, 1 - d / REACH) ** 2;
+            lift[i](-pull * box.height * 0.2);
+            el.style.color = pull > 0.08 ? "var(--color-album)" : "";
+          });
+        };
+        const rest = () => {
+          all.forEach((el, i) => {
+            lift[i](0);
+            el.style.color = "";
+          });
+        };
+        area.addEventListener("pointermove", near);
+        area.addEventListener("pointerleave", rest);
+        area.addEventListener("pointercancel", rest);
+        return () => {
+          seen.disconnect();
+          area.removeEventListener("pointermove", near);
+          area.removeEventListener("pointerleave", rest);
+          area.removeEventListener("pointercancel", rest);
+        };
+      });
+    },
+    { scope: root },
+  );
 
-    takeOff.current = () => {
-      if (flight.length || still.matches) return;
-      const box = stage.getBoundingClientRect();
-      stage.dataset.seen = "";
-      plane.style.setProperty("--w", `${body.offsetWidth}px`);
-      // The page may scroll under the flight; everything moves with it, so it lands where the plane lives.
-      const follow = () => {
-        const now = stage.getBoundingClientRect();
-        layer.style.transform = `translate(${now.left - box.left}px, ${now.top - box.top}px)`;
-      };
-      follow();
-      const trip = fly(plane, flyer.current!, trail, box.left + box.width / 2, box.top + box.height / 2);
-      flight = trip.animations;
-      stage.dataset.flying = "";
-      sky.current!.dataset.flying = "";
-      window.addEventListener("scroll", follow, { passive: true });
-      stop = () => window.removeEventListener("scroll", follow);
-      trip.done.then(land, () => {}); // rejects when cancelled
-    };
-
-    // Nothing moves while the plane's home is off screen; a flight left behind ends at once.
-    const seen = new IntersectionObserver(
-      ([entry]) => {
-        if (entry.isIntersecting) stage.dataset.inview = "";
-        else {
-          delete stage.dataset.inview;
-          if (flight.length) land();
-        }
-        if (entry.intersectionRatio >= 0.5) stage.dataset.seen = "";
-      },
-      { threshold: [0, 0.5] },
-    );
-    seen.observe(stage);
-    still.addEventListener("change", land);
-    window.addEventListener("resize", land);
-
-    return () => {
-      seen.disconnect();
-      still.removeEventListener("change", land);
-      window.removeEventListener("resize", land);
-      land();
-      takeOff.current = () => {};
-    };
-  }, []);
-
+  // Where the clipboard is closed to the page, the address is selected so it can be copied by hand.
+  const select = () => {
+    window.getSelection()?.selectAllChildren(address.current!);
+    setCopied("selected");
+  };
   const copy = () => {
-    const done = (ok: boolean) => setCopied(ok ? "Copied" : "Select it instead");
-    if (!navigator.clipboard) return done(false);
-    navigator.clipboard.writeText(SITE.email).then(
-      () => done(true),
-      () => done(false),
-    );
+    if (!navigator.clipboard) return select();
+    navigator.clipboard.writeText(SITE.email).then(() => setCopied("yes"), select);
   };
 
+  const hint = copied === "yes" ? "Copied. Talk soon." : copied === "selected" ? "Selected, copy it now." : "Tap the address to copy it";
+
   return (
-    <Section id="contact" index="06" label="Contact" compact reveal={false}>
-      <div className="ct-root pb-6 pt-6 text-center md:pt-8">
-        <h2 className="font-display text-[2.75rem] leading-[1.05] sm:text-6xl md:text-7xl">Send it my way.</h2>
+    <section ref={root} id="contact" aria-label="Contact" className="overflow-x-clip border-t border-border-studio px-4 py-20 text-center md:py-28">
+      <h2 className="font-display text-[1.75rem] leading-tight text-text-secondary sm:text-4xl">Write to me</h2>
+      <p className="mx-auto mt-3 max-w-md text-pretty text-sm leading-relaxed text-text-secondary sm:text-base">
+        I’m open to full-time roles. If you have one, or something you want built, send me a mail.
+      </p>
 
-        <p className="mt-4 select-all break-all font-mono text-[0.9375rem] text-text-primary sm:text-lg">{SITE.email}</p>
-        <div className="mt-3 flex flex-wrap items-center justify-center gap-3">
-          <a href={`mailto:${SITE.email}`} className={`${pill} bg-accent-lime text-on-accent`}>
-            Email me
+      <button type="button" onClick={copy} aria-label={`Copy email address ${SITE.email}`} className="mx-auto mt-8 block max-w-full cursor-copy touch-pan-y select-text md:mt-10">
+        {/* One line where it fits; on a phone it breaks before the @. */}
+        <span ref={address} className="block font-display text-[clamp(1.875rem,7.6vw,3.25rem)] leading-[1.15] text-text-primary [clip-path:inset(-40%_-5%_-6%_-5%)]">
+          <span className="inline-block whitespace-nowrap">{letters(user)}</span>
+          <span className="inline-block whitespace-nowrap">{letters(`@${domain}`)}</span>
+        </span>
+      </button>
+      <p role="status" className="mt-5 font-mono text-xs text-text-secondary">
+        {hint}
+      </p>
+
+      <ul className="mt-10 flex flex-wrap items-center justify-center gap-x-7 gap-y-3">
+        <li className="max-sm:w-full">
+          <a
+            href={SITE.resume}
+            target="_blank"
+            rel="noreferrer"
+            className="inline-flex min-h-11 items-center gap-2 rounded-lg bg-album px-5 text-sm font-bold text-on-album transition-[filter,translate] hover:-translate-y-px hover:brightness-110"
+          >
+            Resume <FiArrowUpRight size={15} aria-hidden />
           </a>
-          <button type="button" onClick={copy} className={`${pill} min-w-36 border border-border-studio text-text-primary hover:bg-text-primary/[0.06]`}>
-            {copied || "Copy address"}
-          </button>
-          <span role="status" className="sr-only">
-            {copied}
-          </span>
-        </div>
-
-        <div ref={home} className="ct-stage mt-2">
-          <div className="ct-float">
-            <PaperPlane bodyRef={resting} />
-          </div>
-          <button type="button" className="ct-grab motion-reduce:hidden" aria-label="Fly the paper plane" onClick={() => takeOff.current()} />
-        </div>
-
-        <p className="mx-auto w-fit rounded-full bg-bg-studio/75 px-4 py-1 text-sm text-text-primary motion-reduce:hidden">Tap the plane. It comes back.</p>
-
-        <ul className="mx-auto mt-6 flex w-fit flex-wrap items-center justify-center gap-x-3 rounded-full bg-bg-studio/75 px-3 text-sm text-text-primary">
-          {elsewhere.map(({ label, href }) => (
-            <li key={label}>
-              <a
-                href={href}
-                target="_blank"
-                rel="noreferrer"
-                className="inline-flex min-h-11 min-w-11 items-center justify-center px-2 underline-offset-[6px] hover:underline"
-              >
-                {label}
-              </a>
-            </li>
-          ))}
-        </ul>
-      </div>
-
-      {createPortal(
-        <div ref={sky} className="ct-sky" aria-hidden>
-          <div ref={air} className="ct-air">
-            {Array.from({ length: TRAIL }, (_, i) => (
-              <span key={i} />
-            ))}
-            <PaperPlane bodyRef={flyer} className="ct-flyer" />
-          </div>
-        </div>,
-        document.body,
-      )}
-    </Section>
+        </li>
+        {[...links, { label: "Mail app", href: `mailto:${SITE.email}` }].map(({ label, href }) => (
+          <li key={label}>
+            <a
+              href={href}
+              target={href.startsWith("mailto:") ? undefined : "_blank"}
+              rel="noreferrer"
+              className="inline-flex min-h-11 min-w-8 items-center justify-center text-sm text-text-primary underline decoration-transparent underline-offset-[6px] transition-[text-decoration-color] hover:decoration-[var(--color-album)]"
+            >
+              {label}
+            </a>
+          </li>
+        ))}
+      </ul>
+    </section>
   );
 }

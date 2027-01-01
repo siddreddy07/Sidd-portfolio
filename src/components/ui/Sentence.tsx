@@ -5,14 +5,14 @@ import { motion, useReducedMotion, type Variants } from "motion/react";
 // sentences. <Mark> underlines a key phrase in the album colour of the song on the Spotify card (--graph).
 
 const surface: Variants = {
-  hidden: { opacity: 0, y: "0.4em", filter: "blur(8px)" },
-  show: { opacity: 1, y: 0, filter: "blur(0px)", transition: { duration: 0.5, ease: [0.22, 1, 0.36, 1] } },
+  hidden: { opacity: 0, y: "0.25em" },
+  show: { opacity: 1, y: 0, transition: { duration: 0.4, ease: [0.22, 1, 0.36, 1] } },
 };
 
 export function Sentence({ children, className }: { children: ReactNode; className?: string }) {
   const reduce = useReducedMotion();
   return (
-    <motion.p className={className} initial={reduce ? false : "hidden"} whileInView="show" viewport={{ once: true, amount: 0.5 }} transition={{ staggerChildren: 0.035 }}>
+    <motion.p className={className} initial={reduce ? false : "hidden"} whileInView="show" viewport={{ once: true, amount: 0.4 }} transition={{ staggerChildren: 0.025 }}>
       {children}
     </motion.p>
   );

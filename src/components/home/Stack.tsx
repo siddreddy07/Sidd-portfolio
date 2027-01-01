@@ -1,4 +1,4 @@
-import { Fragment, type CSSProperties } from "react";
+import { Fragment } from "react";
 import { getIcon } from "../../data/iconMap";
 import { stack } from "../../data/stack";
 import { toolColors, toolIcons } from "../../data/toolIcons";
@@ -6,8 +6,9 @@ import Section from "../ui/Section";
 import { Mark, Sentence, Word, words } from "../ui/Sentence";
 import { TextAnimate } from "../ui/TextAnimate";
 
-// The stack written as sentences, in the same voice as the intro: logos sit inside the text like letters. The key
-// words carry an underline in the album colour of the song on the Spotify card (--graph).
+// The stack written as sentences, in the same voice as the intro: logos sit inside the text like letters. Each sentence
+// breaks where it turns to the list, so the openings read down the left as an index and the tools sit beside them (under
+// them on a phone). The key words carry an underline in the album colour of the song on the Spotify card (--graph).
 
 // The words around each group's tools. `key` is the part that gets the underline.
 const LEADS: Record<string, { before: string; key: string; after: string }> = {
@@ -23,22 +24,22 @@ function Tool({ name, trail }: { name: string; trail: string }) {
   const key = toolIcons[name];
   const Icon = key && !key.startsWith("Fi") ? getIcon(key) : null;
   return (
-    <span className="whitespace-nowrap">
-      <Word className="tool text-text-primary transition-opacity duration-300">
-        <span className="group/tool inline-block cursor-default transition-transform duration-300 hover:-translate-y-1">
+    <>
+      <Word className="whitespace-nowrap">
+        <span className="tool text-text-primary transition-opacity duration-300">
           {Icon && (
             <Icon
               aria-hidden
-              className="mr-[0.22em] inline-block size-[0.78em] align-[-0.06em] transition-transform duration-300 group-hover/tool:-rotate-12 group-hover/tool:scale-125"
+              className="mr-[0.22em] inline-block size-[0.74em] align-[-0.05em]"
               // Nudged towards the text colour so pale brand colours still show on the light theme.
-              style={{ color: toolColors[name] ? `color-mix(in srgb, ${toolColors[name]} 82%, var(--text))` : "var(--text)" } as CSSProperties}
+              style={{ color: toolColors[name] ? `color-mix(in srgb, ${toolColors[name]} 82%, var(--text))` : "var(--text)" }}
             />
           )}
           {name}
         </span>
-      </Word>
-      {trail}
-    </span>
+        <span className="text-text-secondary">{trail}</span>
+      </Word>{" "}
+    </>
   );
 }
 
@@ -46,16 +47,19 @@ function Group({ group, items }: { group: string; items: string[] }) {
   const lead = LEADS[group] ?? { before: "For", key: group, after: "I use" };
 
   return (
-    <Sentence>
-      {words(lead.before)}
-      <Mark>{lead.key}</Mark>{" "}
-      {words(lead.after)}
-      {items.map((item, i) => (
-        <Fragment key={item}>
-          {i === items.length - 1 && i > 0 && words("and")}
-          <Tool name={item} trail={i === items.length - 1 ? "." : i === items.length - 2 ? "" : ","} />{" "}
-        </Fragment>
-      ))}
+    <Sentence className="grid gap-y-1.5 py-6 first:pt-0 last:pb-0 md:grid-cols-[13.5rem_minmax(0,1fr)] md:items-baseline md:gap-x-8 md:py-7">
+      <span className="text-[1.25rem] text-text-secondary md:text-[1.5rem]">
+        {words(lead.before)}
+        <Mark>{lead.key}</Mark> {words(lead.after)}
+      </span>
+      <span className="text-[1.5rem] leading-[1.6] sm:text-[1.75rem]">
+        {items.map((item, i) => (
+          <Fragment key={item}>
+            {i === items.length - 1 && i > 0 && words("and")}
+            <Tool name={item} trail={i === items.length - 1 ? "." : i === items.length - 2 ? "" : ","} />
+          </Fragment>
+        ))}
+      </span>
     </Sentence>
   );
 }
@@ -64,7 +68,6 @@ export default function Stack() {
   return (
     <Section
       id="stack"
-      index="05"
       label="Stack"
       reveal={false}
       title={
@@ -74,7 +77,7 @@ export default function Stack() {
       }
     >
       {/* Pointing at one tool quietens the others. */}
-      <div className="space-y-5 font-display text-[1.45rem] leading-[1.55] text-text-secondary sm:text-[1.9rem] md:space-y-6 [&:has(.tool:hover)_.tool:not(:hover)]:!opacity-35">
+      <div className="divide-y divide-border-studio font-display leading-[1.45] text-text-secondary [&:has(.tool:hover)_.tool:not(:hover)]:opacity-35">
         {stack.map((g) => (
           <Group key={g.group} group={g.group} items={g.items} />
         ))}
