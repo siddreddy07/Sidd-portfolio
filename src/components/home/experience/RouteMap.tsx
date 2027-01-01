@@ -100,9 +100,11 @@ function Flight() {
       later = window.setTimeout(() => ScrollTrigger.refresh(), 200);
     };
     const observer = new ResizeObserver(() => {
-      const { offsetWidth: width, offsetHeight: height } = box.current!;
+      // It can report once more as the page is torn down.
+      if (!box.current || !stage.current || !track.current) return;
+      const { offsetWidth: width, offsetHeight: height } = box.current;
       setSize((s) => (s.width === width && s.height === height ? s : { width, height }));
-      track.current!.style.setProperty("--stage", `${stage.current!.offsetHeight}px`);
+      track.current.style.setProperty("--stage", `${stage.current.offsetHeight}px`);
       remeasure();
     });
     observer.observe(box.current!);
