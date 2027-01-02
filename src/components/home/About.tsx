@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { Link } from "react-router";
+import Roles from "./hero/Roles";
 
 const logo = "mr-1 inline-block size-[0.95em] align-[-0.12em]";
 
@@ -16,9 +17,12 @@ function Project({ slug, icon, children }: { slug: string; icon?: string; childr
 export default function About() {
   return (
     <section id="about" aria-labelledby="about-title" className="mx-auto grid max-w-[1200px] gap-2 px-5 pb-6 md:px-6 lg:grid-cols-[300px_1fr] lg:gap-10">
-      <h2 id="about-title" className="text-[1.75rem] font-medium leading-none tracking-[-0.03em] text-text-primary md:text-[2.25rem]">
-        About
-      </h2>
+      <div>
+        <h2 id="about-title" className="text-[1.75rem] font-medium leading-none tracking-[-0.03em] text-text-primary md:text-[2.25rem]">
+          About
+        </h2>
+        <Roles />
+      </div>
       <div>
         <p className="max-w-[60ch] text-base leading-7 text-text-secondary">
           I build products by myself, like <Project slug="bolbhai" icon="/project-icons/bolbhai.png">BolBhai</Project> and{" "}
