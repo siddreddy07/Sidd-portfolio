@@ -1,4 +1,4 @@
-import LiveRing from "../ui/LiveRing";
+import { createPortal } from "react-dom";
 import type { Project } from "../../types";
 import { actionLinks } from "../../lib/projectLinks";
 import { cn } from "../../lib/utils";
@@ -8,13 +8,14 @@ export default function ProjectActionBar({ project }: { project: Project }) {
   const links = actionLinks(project);
   if (links.length === 0) return null;
 
-  return (
+  // On the body: a page that is still rising in would otherwise carry this fixed bar with it.
+  return createPortal(
     <nav
       aria-label={`${project.name} links`}
-      className="pointer-events-none fixed inset-x-0 bottom-0 z-40 flex justify-center px-4 md:hidden"
+      className="pointer-events-none fixed inset-x-0 bottom-0 z-40 flex justify-center px-4 lg:hidden"
       style={{ paddingBottom: "max(0.75rem, env(safe-area-inset-bottom))" }}
     >
-      <ul className="pointer-events-auto flex items-center gap-1.5 rounded-full border border-border-studio bg-bg-studio/80 p-1.5 shadow-[0_8px_24px_-8px_rgba(0,0,0,0.45)] backdrop-blur-xl backdrop-saturate-150">
+      <ul className="pointer-events-auto flex items-center gap-1.5 liquid-glass rounded-full p-1">
         {links.map((l) => {
           const wide = l.kind === "live" || l.kind === "github";
           return (
@@ -25,12 +26,11 @@ export default function ProjectActionBar({ project }: { project: Project }) {
                 rel="noreferrer"
                 aria-label={l.label}
                 className={cn(
-                  "flex h-9 items-center justify-center gap-1.5 rounded-full font-mono text-xs transition-transform active:scale-[0.96]",
-                  wide ? "px-4" : "w-9",
-                  l.kind === "live" ? "live-glossy" : "text-text-primary hover:bg-text-primary/10",
+                  "flex h-11 items-center justify-center gap-1.5 rounded-full text-sm font-medium transition-transform active:scale-[0.96]",
+                  wide ? "px-4" : "w-11",
+                  l.kind === "live" ? "bg-text-primary text-bg-studio" : "text-text-primary hover:bg-text-primary/10",
                 )}
               >
-                {l.kind === "live" && <LiveRing />}
                 <l.Icon size={14} aria-hidden />
                 {wide && (l.kind === "live" ? "Live" : "GitHub")}
               </a>
@@ -38,6 +38,7 @@ export default function ProjectActionBar({ project }: { project: Project }) {
           );
         })}
       </ul>
-    </nav>
+    </nav>,
+    document.body,
   );
 }

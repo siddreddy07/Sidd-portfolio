@@ -1,78 +1,38 @@
-import LiveRing from "../ui/LiveRing";
-import { FiHome, FiSearch } from "react-icons/fi";
+import { FiArrowLeft } from "react-icons/fi";
+import { LuHouse, LuMail } from "react-icons/lu";
 import { Link, useLocation, useNavigate } from "react-router";
 import type { Project } from "../../types";
-import { actionLinks } from "../../lib/projectLinks";
+import SectionLink from "../ui/SectionLink";
 import ThemeToggle from "../ui/ThemeToggle";
 
-/** Navbar used on /projects/:slug: Back · / · Project name on the left, Live + GitHub icons on the right. */
-export default function ProjectHeader({ project, onOpenPalette }: { project: Project; onOpenPalette: () => void }) {
+const round =
+  "grid size-11 shrink-0 cursor-pointer place-items-center rounded-full bg-surface-studio text-text-primary transition-[scale,opacity] duration-150 ease-out hover:opacity-80 active:scale-95";
+
+/** Header on /projects/:slug: back and the project's name on the left; contact, theme and home on the right. */
+export default function ProjectHeader({ project }: { project: Project }) {
   const navigate = useNavigate();
   const location = useLocation();
-  const links = actionLinks(project);
 
   // Go back in history when we came from inside the site, otherwise to the archive.
   const goBack = () => (location.key !== "default" ? navigate(-1) : navigate("/projects"));
 
   return (
-    <header className="sticky top-3 z-50 mx-auto max-w-3xl px-5 md:px-8">
-      <div className="nav-liquid relative flex h-14 items-center gap-3 rounded-xl px-4 md:px-6">
-        <button
-          type="button"
-          onClick={goBack}
-          className="group flex shrink-0 items-center gap-2 font-mono text-xs uppercase tracking-widest text-text-secondary transition-colors hover:text-text-primary"
-          aria-label="Go back"
-        >
-          <span aria-hidden className="transition-transform group-hover:-translate-x-0.5">←</span>
-          Back
+    <header className="sticky top-0 z-50 mx-auto max-w-[1200px] px-5 py-3 md:px-6">
+      <div className="flex items-center gap-1 sm:gap-2">
+        <button type="button" onClick={goBack} aria-label="Go back" title="Back" className={`${round} group`}>
+          <FiArrowLeft size={18} aria-hidden className="transition-transform duration-150 ease-out motion-safe:group-hover:-translate-x-0.5" />
         </button>
-
-        <span aria-hidden className="text-border-studio">/</span>
-        <Link to={`/projects/${project.slug}`} className="min-w-0 flex-1 truncate font-display text-xl leading-none md:flex-none">
-          {project.name}
+        <Link to={`/projects/${project.slug}`} className="ml-1 flex min-h-11 min-w-0 flex-1 items-center text-sm font-medium">
+          <span className="truncate">{project.name}</span>
         </Link>
-
-        <div className="ml-auto flex items-center gap-2">
-          <div className="hidden items-center gap-2 md:flex">
-            {links.map((l) => (
-              <a
-                key={l.url}
-                href={l.url}
-                target="_blank"
-                rel="noreferrer"
-                aria-label={`${project.name}: ${l.label}`}
-                title={l.label}
-                className={
-                  l.kind === "live"
-                    ? "live-glossy flex items-center gap-2 rounded-md px-3.5 py-1.5 font-mono text-xs hover:-translate-y-0.5"
-                    : "grid size-9 place-items-center rounded-md border border-border-studio transition-colors hover:border-text-secondary"
-                }
-              >
-                {l.kind === "live" && <LiveRing />}
-                <l.Icon size={l.kind === "live" ? 14 : 16} aria-hidden />
-                {l.kind === "live" && "Live"}
-              </a>
-            ))}
-            <button
-              type="button"
-              onClick={onOpenPalette}
-              aria-label="Search"
-              title="Search"
-              className="ml-1 grid size-9 place-items-center rounded-full border border-border-studio text-text-primary transition-colors hover:border-text-secondary"
-            >
-              <FiSearch size={16} aria-hidden />
-            </button>
-          </div>
-          <ThemeToggle />
-          <Link
-            to="/"
-            aria-label="Home"
-            title="Home"
-            className="grid size-9 place-items-center rounded-md border border-border-studio text-text-primary transition-colors hover:border-text-secondary"
-          >
-            <FiHome size={16} aria-hidden />
-          </Link>
-        </div>
+        <SectionLink id="contact" className={round}>
+          <LuMail size={17} aria-hidden />
+          <span className="sr-only">Contact</span>
+        </SectionLink>
+        <ThemeToggle className="size-11 shrink-0 border-0 bg-surface-studio p-2.5" />
+        <Link to="/" aria-label="Home" title="Home" className={round}>
+          <LuHouse size={18} aria-hidden />
+        </Link>
       </div>
     </header>
   );

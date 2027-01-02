@@ -1,9 +1,7 @@
 // Animated favicon, drawn on a small canvas and swapped into <link rel="icon">.
 // Works in Chrome, Edge, Firefox and Safari (animated SVG/GIF favicons only move in Firefox).
 //
-//   Playing now:      three equaliser bars in the album colour.
-//   Not playing:      the bar loop (draws in under "NS", a glint runs across, slides out) in the last song's colour.
-//   Default:          the same bar loop in lime, when Spotify can't be reached.
+// The bar loop draws in under "NS", a glint runs across, and it slides out, in lime.
 //
 // It moves at most MAX_PER_DAY times a day per browser, one pass each: on opening the site or coming back to its tab.
 // Otherwise it is a still frame, as it is with prefers-reduced-motion. public/favicon.svg stays the default for
@@ -27,8 +25,7 @@ let started = 0;
 let shown = "";
 let font = "italic bold 34px Georgia, 'Times New Roman', serif";
 let weight = 1.4; // extra outline in the ink colour; thicker for Instrument Serif, which has no bold weight
-let accent = LIME; // album colour of the current / last played song, lime by default
-let playing = false;
+const accent = LIME;
 
 const easeInOut = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
 const clamp01 = (t: number) => Math.min(1, Math.max(0, t));
@@ -138,44 +135,15 @@ function drawSweep(c: CanvasRenderingContext2D, ms: number, color: string) {
   }
 }
 
-// Playing: three bars bouncing on offset sine waves in the album colour; "NS" stays white and bobs to the beat.
-function drawMusic(c: CanvasRenderingContext2D, ms: number, color: string) {
-  background(c);
-  const t = ms / 1000;
-  const bars = [
-    Math.abs(Math.sin(t * 5.1)) * 0.75 + 0.25,
-    Math.abs(Math.sin(t * 3.7 + 1.3)) * 0.75 + 0.25,
-    Math.abs(Math.sin(t * 6.3 + 2.1)) * 0.75 + 0.25,
-  ];
-  const beat = (bars[0] + bars[1] + bars[2]) / 3;
-  // N and S bob slightly out of step.
-  letters(c, { dy: -2.5 * bars[0], alpha: 1, scale: 0.94 + 0.1 * beat }, { dy: -2.5 * bars[2], alpha: 1, scale: 0.94 + 0.1 * beat }, color);
-
-  const w = 8;
-  const gap = 6;
-  const maxH = 12;
-  const left = 32 - (3 * w + 2 * gap) / 2;
-  const bottom = BAR.y + BAR.h + 6;
-  c.fillStyle = color;
-  c.shadowColor = color;
-  c.shadowBlur = 6;
-  bars.forEach((v, i) => {
-    const h = Math.max(2, v * maxH);
-    c.fillRect(left + i * (w + gap), bottom - h, w, h);
-  });
-  c.shadowBlur = 0;
-}
-
 function paint(ms: number) {
   if (!ctx || !canvas || !link) return;
-  if (playing) drawMusic(ctx, ms, accent);
-  else drawSweep(ctx, ms % LOOP_MS, accent);
+  drawSweep(ctx, ms % LOOP_MS, accent);
   const url = canvas.toDataURL("image/png");
   if (url !== shown) link.href = shown = url; // the loop holds still for a good part of each pass
 }
 
-// The resting frame: bar full (or equaliser mid-bounce) in the accent colour, white "NS".
-const still = () => paint(playing ? 300 : 2600);
+// The resting frame: bar full, white "NS".
+const still = () => paint(2600);
 
 function stop() {
   if (timer !== undefined) clearInterval(timer);
@@ -237,18 +205,4 @@ export function startAnimatedFavicon() {
 
   document.addEventListener("visibilitychange", play);
   play();
-}
-
-/**
- * Follows Spotify: `color` is the current or last played song's album colour (null = lime default) and
- * `isPlaying` switches the bar loop to the equaliser.
- */
-export function setFaviconTrack(color: string | null, isPlaying: boolean) {
-  const next = color ?? LIME;
-  const nowPlaying = isPlaying && !!color;
-  if (next === accent && nowPlaying === playing) return;
-  accent = next;
-  playing = nowPlaying;
-  // A pass already running picks the change up by itself; a new song never starts one.
-  if (canvas && timer === undefined) still();
 }

@@ -9,20 +9,20 @@ const REVEAL_MS = 450;
 export type RevealOrigin = { x: number; y: number };
 
 const ThemeContext = createContext<{ theme: Theme; toggle: (origin?: RevealOrigin) => void }>({
-  theme: "dark",
+  theme: "light",
   toggle: () => {},
 });
 
 function readTheme(): Theme {
   // The inline script in index.html has already applied the stored theme before first paint.
-  if (typeof document !== "undefined" && document.documentElement.dataset.theme === "light") return "light";
+  if (typeof document !== "undefined" && document.documentElement.dataset.theme === "dark") return "dark";
   try {
     const stored = localStorage.getItem(KEY);
     if (stored === "light" || stored === "dark") return stored;
   } catch {
     /* storage unavailable */
   }
-  return "dark";
+  return "light";
 }
 
 /**

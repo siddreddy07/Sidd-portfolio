@@ -1,10 +1,10 @@
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import { AnimatePresence, motion } from "motion/react";
+import { useEffect, useState, useSyncExternalStore } from "react";
+import { MotionConfig, motion } from "motion/react";
 import { Link, useLocation, useMatch } from "react-router";
 import { NAV_LINKS, SITE } from "../../config/site";
 import { cn } from "../../lib/utils";
 import { getProject } from "../../data";
-import { FiSearch } from "react-icons/fi";
+import { LuBriefcase, LuCoffee, LuFileText, LuHouse, LuLayers, LuMail } from "react-icons/lu";
 import SectionLink from "../ui/SectionLink";
 import ThemeToggle from "../ui/ThemeToggle";
 import ProjectHeader from "./ProjectHeader";
@@ -13,16 +13,25 @@ import "./header.css";
 
 type NavItem = (typeof NAV_LINKS)[number];
 
-const EASE = [0.22, 1, 0.36, 1] as const;
-// The phone menu drops from its button and folds back into it.
-const FOLDED = { opacity: 0, scale: 0.94, y: -6 };
-const square = "grid size-9 shrink-0 cursor-pointer place-items-center rounded-lg border border-border-studio text-text-primary transition-colors hover:border-text-secondary";
+const round = "grid size-9 shrink-0 cursor-pointer place-items-center rounded-full bg-text-primary/[0.05] text-text-primary transition-[background-color,scale] duration-150 ease-out hover:bg-text-primary/10 active:scale-95 lg:size-11";
+
+// From lg the name, links and buttons float apart; below it they share one bar.
+const WIDE = "(min-width: 1024px)";
+const watchWide = (changed: () => void) => {
+  const query = window.matchMedia(WIDE);
+  query.addEventListener("change", changed);
+  return () => query.removeEventListener("change", changed);
+};
+const useWide = () => useSyncExternalStore(watchWide, () => window.matchMedia(WIDE).matches, () => false);
+
+// The link just clicked. It stays lit while the page travels there, so the chip never stops off at Home or passes
+// through the sections in between. Scrolling by hand lets go of it at once.
+let heading: { label: NavItem["label"]; until: number } | null = null;
 
 /**
- * Where the visitor is: whether they have left the top, which link stands for what is on screen, and how far
- * down the page they are (written straight to the progress line, so scrolling never re-renders for it).
+ * Where the visitor is: whether they have left the top, and which link stands for what is on screen.
  */
-function useWhereabouts(pathname: string, line: React.RefObject<HTMLSpanElement | null>) {
+function useWhereabouts(pathname: string) {
   const [scrolled, setScrolled] = useState(false);
   const [current, setCurrent] = useState<NavItem["label"] | null>(null);
 
@@ -33,9 +42,10 @@ function useWhereabouts(pathname: string, line: React.RefObject<HTMLSpanElement 
       const y = window.scrollY;
       const max = document.documentElement.scrollHeight - window.innerHeight;
       setScrolled(y > 24);
-      if (line.current) line.current.style.transform = `scaleX(${max > 0 ? Math.min(1, y / max) : 0})`;
-
+      if (heading && performance.now() < heading.until) return setCurrent(heading.label);
       if (pathname !== "/") return setCurrent(NAV_LINKS.find((l) => l.to === pathname)?.label ?? null);
+      // The first screen holds both the statement and About; until you move, you are at Home.
+      if (y <= 24) return setCurrent("Home");
       let found: NavItem["label"] = "Home";
       for (const link of NAV_LINKS) {
         for (const id of link.sections) {
@@ -54,18 +64,28 @@ function useWhereabouts(pathname: string, line: React.RefObject<HTMLSpanElement 
     const grown = new ResizeObserver(queue);
     grown.observe(document.body);
     window.addEventListener("scroll", queue, { passive: true });
+    const letGo = () => {
+      heading = null;
+      queue();
+    };
+    window.addEventListener("wheel", letGo, { passive: true });
+    window.addEventListener("touchstart", letGo, { passive: true });
+    // Nothing scrolls once the page has arrived, so look again when the hold runs out.
+    const settle = heading ? window.setTimeout(queue, heading.until - performance.now() + 20) : 0;
     return () => {
       cancelAnimationFrame(frame);
       grown.disconnect();
       window.removeEventListener("scroll", queue);
+      window.removeEventListener("wheel", letGo);
+      window.removeEventListener("touchstart", letGo);
+      clearTimeout(settle);
     };
-  }, [pathname, line]);
+  }, [pathname]);
 
-  return { scrolled, current };
+  return { scrolled, current, setCurrent };
 }
 
-// Behind the bar, what scrolls up softens, fades into the page colour and is gone before the screen's edge.
-// Nothing is there until you scroll, so the first screen is untouched.
+// Behind the bar, what scrolls up softens and fades into the page colour. Nothing is there until you scroll.
 function ScrollEdge({ on }: { on: boolean }) {
   return (
     <div
@@ -96,194 +116,126 @@ function NavLink({ link, className, active, onNavigate, children }: {
   );
 }
 
-// The links, with one ink marker that slides to whichever of them you are in.
-function Links({ current }: { current: string | null }) {
-  const list = useRef<HTMLUListElement>(null);
-  const [mark, setMark] = useState<{ x: number; w: number } | null>(null);
+const ICONS = { Home: LuHouse, About: LuCoffee, Projects: LuLayers, Experience: LuBriefcase, Resume: LuFileText, Contact: LuMail };
 
-  useLayoutEffect(() => {
-    const ul = list.current!;
-    const place = () => {
-      const li = ul.querySelector<HTMLElement>("[data-current]");
-      setMark(li && li.offsetWidth ? { x: li.offsetLeft, w: li.offsetWidth } : null);
-    };
-    place();
-    const resize = new ResizeObserver(place);
-    resize.observe(ul);
-    return () => resize.disconnect();
-  }, [current]);
-
+// The links as icons, every one in a slot of the same width. One chip glides between the slots by plain arithmetic, so
+// nothing is measured and nothing can jitter. Their names are read out, and show on hover from lg.
+function Links({ current, className, onPick }: { current: string | null; className: string; onPick: (label: NavItem["label"]) => void }) {
+  const wide = useWide();
+  // Contact has its own button at the far right. Below lg the photo is the way to About.
+  const items = NAV_LINKS.filter((l) => l.label !== "Contact" && (wide || l.label !== "About"));
+  const index = items.findIndex((l) => l.label === current);
+  // Where the chip was last, so it fades out in place instead of running back to the start.
+  const [at, setAt] = useState(0);
+  if (index >= 0 && index !== at) setAt(index);
   return (
-    <nav aria-label="Primary" className="hidden md:block">
-      <ul ref={list} className="relative flex items-center">
-        <li aria-hidden className="contents">
-          <span
-            className={cn("absolute inset-y-0 left-0 rounded-md bg-text-primary transition-[translate,width,opacity] duration-300 ease-out motion-reduce:transition-none", !mark && "opacity-0")}
-            style={mark ? { translate: `${mark.x}px 0`, width: mark.w } : undefined}
+    <MotionConfig reducedMotion="user">
+      <nav aria-label="Primary" className={className}>
+        <ul className="glass-nav relative flex items-center gap-[var(--gap)] rounded-full p-[var(--pad)] [--gap:0.125rem] [--pad:0.25rem] [--slot:2.25rem] sm:[--gap:0.25rem] sm:[--pad:0.375rem] sm:[--slot:2.75rem] lg:[--slot:2.5rem]">
+          <li
+            aria-hidden
+            className={cn(
+              "glass-chip absolute bottom-[var(--pad)] left-[var(--pad)] top-[var(--pad)] w-[var(--slot)] rounded-full transition-[translate,opacity] duration-500 ease-[cubic-bezier(0.34,1.35,0.64,1)] motion-reduce:transition-none",
+              index < 0 && "opacity-0",
+            )}
+            style={{ translate: `calc(${at} * (var(--slot) + var(--gap))) 0` }}
           />
-        </li>
-        {NAV_LINKS.map((link) => {
-          const active = current === link.label;
-          return (
-            <li key={link.label} data-current={active || undefined} className="relative">
-              <NavLink
-                link={link}
-                active={active}
-                className={cn("block rounded-md px-2.5 py-1.5 text-[13px] font-medium transition-colors duration-200", active ? "text-bg-studio" : "text-text-secondary hover:text-text-primary")}
-              >
-                {link.label}
-              </NavLink>
-            </li>
-          );
-        })}
-      </ul>
-    </nav>
+          {items.map((link) => {
+            const active = current === link.label;
+            const Icon = ICONS[link.label];
+            return (
+              <li key={link.label} className="group relative">
+                <NavLink
+                  link={link}
+                  onNavigate={() => {
+                    heading = { label: link.label, until: performance.now() + 1600 };
+                    onPick(link.label);
+                  }}
+                  active={active}
+                  className={cn(
+                    "relative flex h-9 w-[var(--slot)] items-center justify-center rounded-full transition-[color,scale] duration-150 ease-out active:scale-[0.85] lg:h-8",
+                    active ? "text-text-primary" : "text-text-secondary hover:text-text-primary",
+                  )}
+                >
+                  {/* The icon hops as the chip reaches it. */}
+                  <motion.span
+                    aria-hidden
+                    className="relative"
+                    initial={false}
+                    animate={active ? { y: [0, -4, 0], scale: [1, 1.25, 1.1], rotate: [0, -10, 0] } : { y: 0, scale: 1, rotate: 0 }}
+                    transition={{ duration: 0.45, ease: "easeOut", delay: active ? 0.1 : 0 }}
+                  >
+                    <Icon size={17} className="transition-transform duration-200 ease-out lg:group-hover:-translate-y-px lg:group-hover:scale-110 motion-reduce:transform-none" />
+                  </motion.span>
+                  <span className="sr-only">{link.label}</span>
+                </NavLink>
+                {wide && (
+                  <span
+                    aria-hidden
+                    className="pointer-events-none invisible absolute left-1/2 top-full z-10 mt-2.5 -translate-x-1/2 -translate-y-1 whitespace-nowrap rounded-full bg-text-primary px-2.5 py-1 text-xs font-medium text-bg-studio opacity-0 transition-[opacity,visibility,translate] duration-150 ease-out group-hover:visible group-hover:translate-y-0 group-hover:opacity-100 group-hover:delay-100 motion-reduce:translate-y-0"
+                  >
+                    {link.label}
+                  </span>
+                )}
+              </li>
+            );
+          })}
+        </ul>
+      </nav>
+    </MotionConfig>
   );
 }
 
-export default function Header({ onOpenPalette }: { onOpenPalette: () => void }) {
-  const [open, setOpen] = useState(false);
-  const ref = useRef<HTMLElement>(null);
-  const toggle = useRef<HTMLButtonElement>(null);
-  const line = useRef<HTMLSpanElement>(null);
-  const { pathname, hash } = useLocation();
+export default function Header() {
+  const { pathname } = useLocation();
   const match = useMatch("/projects/:slug");
   const project = match?.params.slug ? getProject(match.params.slug) : undefined;
-  const { scrolled, current } = useWhereabouts(pathname, line);
-
-  useEffect(() => setOpen(false), [pathname, hash]);
-
-  useEffect(() => {
-    if (!open) return;
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key !== "Escape") return;
-      setOpen(false);
-      toggle.current?.focus();
-    };
-    // Tap anywhere outside the bar or the panel closes the menu.
-    const onDown = (e: PointerEvent) => {
-      if (!ref.current?.contains(e.target as Node)) setOpen(false);
-    };
-    window.addEventListener("keydown", onKey);
-    document.addEventListener("pointerdown", onDown);
-    return () => {
-      window.removeEventListener("keydown", onKey);
-      document.removeEventListener("pointerdown", onDown);
-    };
-  }, [open]);
+  const { scrolled, current, setCurrent } = useWhereabouts(pathname);
+  const wide = useWide();
 
   if (project) {
     return (
       <>
         <ScrollEdge on={scrolled} />
-        <ProjectHeader project={project} onOpenPalette={onOpenPalette} />
+        <ProjectHeader project={project} />
       </>
     );
   }
 
-  const isMac = typeof navigator !== "undefined" && /mac/i.test(navigator.platform);
+  const photo = <img src="/DP.jpeg" alt="" width={36} height={36} className="size-9 shrink-0 rounded-full object-cover" />;
 
   return (
     <>
       <ScrollEdge on={scrolled} />
-      {/* As wide as the page's text, at every size and scroll position. */}
-    <header ref={ref} className="sticky top-3 z-50 mx-auto max-w-3xl px-5 md:px-8">
-      <div
-        data-intro="nav"
-        className="nav-liquid relative flex h-14 items-center justify-between gap-2 rounded-xl pl-4 pr-2.5"
-      >
-        <SectionLink id="top" className="whitespace-nowrap font-display text-[1.4rem] leading-none text-text-primary">
-          Siddharth
-        </SectionLink>
+      {/* Three loose pieces on every screen: the photo, the menu in the middle, then contact and theme. */}
+      <header className="sticky top-0 z-50 mx-auto max-w-[1200px] px-3 py-2 md:px-6">
+        <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-2">
+          {wide ? (
+            <SectionLink id="top" className="flex min-h-11 items-center gap-2 justify-self-start whitespace-nowrap rounded-full text-sm font-medium text-text-primary">
+              {photo}
+              Siddharth Reddy
+            </SectionLink>
+          ) : (
+            // The ring marks it as a button, and darkens while you are on the page it leads to.
+            <Link to="/about" aria-label="About me" aria-current={pathname === "/about" ? "page" : undefined} className="shrink-0 justify-self-start rounded-full p-0.5 ring-2 ring-text-primary/20 transition-[scale,box-shadow] duration-150 active:scale-95 aria-[current=page]:ring-text-primary">
+              {photo}
+            </Link>
+          )}
 
-        <Links current={current} />
+          <Links current={current} onPick={setCurrent} className="justify-self-center" />
 
-        {/* On a phone the bar says where you are instead. */}
-        <div aria-hidden className="pointer-events-none relative h-5 min-w-0 flex-1 overflow-hidden max-sm:invisible md:hidden">
-          <AnimatePresence initial={false}>
-            {scrolled && current && (
-              <motion.span
-                key={current}
-                className="absolute inset-0 truncate text-center text-[13px] leading-5 text-text-secondary"
-                initial={{ y: "100%", opacity: 0 }}
-                animate={{ y: 0, opacity: 1 }}
-                exit={{ y: "-100%", opacity: 0 }}
-                transition={{ duration: 0.25, ease: EASE }}
-              >
-                {current}
-              </motion.span>
-            )}
-          </AnimatePresence>
+          <div className="flex shrink-0 items-center gap-1 justify-self-end lg:gap-2">
+            <SectionLink id="contact" aria-current={current === "Contact" ? "location" : undefined} onNavigate={() => {
+              heading = { label: "Contact", until: performance.now() + 1600 };
+              setCurrent("Contact");
+            }} className={cn(round, current === "Contact" && "glass-chip")}>
+              <LuMail size={17} aria-hidden />
+              <span className="sr-only">Contact</span>
+            </SectionLink>
+            <ThemeToggle className="size-9 shrink-0 border-0 bg-text-primary/[0.05] p-2 hover:bg-text-primary/10 lg:size-11 lg:p-2.5" />
+          </div>
         </div>
-
-        <div className="flex items-center gap-1.5">
-          <button type="button" onClick={onOpenPalette} aria-label="Search" title={`Search (${isMac ? "⌘" : "Ctrl"} K)`} className={square}>
-            <FiSearch size={16} aria-hidden />
-          </button>
-          <ThemeToggle className="shrink-0 rounded-lg" />
-          <a
-            href={SITE.resume}
-            target="_blank"
-            rel="noreferrer"
-            className="group inline-flex h-9 shrink-0 items-center gap-1 rounded-lg bg-album px-2.5 text-[13px] font-bold text-on-album transition-[filter,translate] hover:-translate-y-px hover:brightness-110 sm:px-3.5"
-          >
-            Resume <span aria-hidden className="transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5">↗</span>
-          </a>
-          <button
-            ref={toggle}
-            type="button"
-            className={cn(square, "md:hidden")}
-            aria-label={open ? "Close menu" : "Open menu"}
-            aria-expanded={open}
-            aria-controls="mobile-nav"
-            onClick={() => setOpen((v) => !v)}
-          >
-            {/* Two strokes that cross into a close mark. */}
-            <span aria-hidden className="relative block h-2 w-4">
-              <span className={cn("absolute inset-x-0 top-0 h-[1.5px] bg-current transition-transform duration-300", open && "translate-y-[3.25px] rotate-45")} />
-              <span className={cn("absolute inset-x-0 bottom-0 h-[1.5px] bg-current transition-transform duration-300", open && "-translate-y-[3.25px] -rotate-45")} />
-            </span>
-          </button>
-        </div>
-
-        {/* How far down the page you are, in the colour of whatever is playing. */}
-        <span aria-hidden className={cn("pointer-events-none absolute inset-x-3 -bottom-px h-0.5 overflow-hidden transition-opacity duration-300", !scrolled && "opacity-0")}>
-          <span ref={line} className="block size-full origin-left scale-x-0 bg-album" />
-        </span>
-      </div>
-
-      <AnimatePresence>
-        {open && (
-          <motion.nav
-            id="mobile-nav"
-            aria-label="Primary"
-            className="nav-liquid nav-liquid-menu absolute right-5 top-full mt-2 max-h-[calc(100svh-6rem)] w-48 origin-top-right overflow-y-auto rounded-xl p-1 md:hidden"
-            initial={FOLDED}
-            animate={{ opacity: 1, scale: 1, y: 0 }}
-            exit={{ ...FOLDED, transition: { duration: 0.14, ease: "easeIn" } }}
-            transition={{ duration: 0.2, ease: EASE }}
-          >
-            <ul>
-              {NAV_LINKS.map((link) => {
-                const active = current === link.label;
-                return (
-                  <li key={link.label}>
-                    <NavLink
-                      link={link}
-                      active={active}
-                      onNavigate={() => setOpen(false)}
-                      className={cn("block rounded-lg px-3 py-2.5 text-sm font-medium", active ? "bg-text-primary text-bg-studio" : "text-text-primary")}
-                    >
-                      {link.label}
-                    </NavLink>
-                  </li>
-                );
-              })}
-            </ul>
-          </motion.nav>
-        )}
-      </AnimatePresence>
-    </header>
+      </header>
     </>
   );
 }

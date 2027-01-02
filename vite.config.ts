@@ -4,8 +4,8 @@ import path from 'path';
 import {defineConfig, loadEnv, type Plugin} from 'vite';
 import seo from './seo/plugin';
 
-// Serves the Vercel functions in api/ during `npm run dev`, using the SPOTIFY_* / UPSTASH_* / KV_* keys from .env.local.
-const API_ROUTES = ['now-playing', 'visitors'];
+// Serves the Vercel functions in api/ during `npm run dev`, using the UPSTASH_* / KV_* keys from .env.local.
+const API_ROUTES = ['visitors', 'resume'];
 
 function devApi(env: Record<string, string>): Plugin {
   return {
@@ -38,7 +38,7 @@ export default defineConfig(({mode}) => {
     plugins: [
       react(),
       tailwindcss(),
-      devApi(loadEnv(mode, process.cwd(), ['SPOTIFY_', 'UPSTASH_', 'KV_'])),
+      devApi(loadEnv(mode, process.cwd(), ['UPSTASH_', 'KV_'])),
       // Search Console / Bing Webmaster verification codes (public by design; env vars override).
       seo({
         google: env.GOOGLE_SITE_VERIFICATION || 'J809-DU18CFywIc6syPN-dOQKqi8gPm8TVMIrbgYT2U',

@@ -1,4 +1,8 @@
 import type { NavigateFunction } from "react-router";
+import gsap from "gsap";
+import { ScrollToPlugin } from "gsap/ScrollToPlugin";
+
+gsap.registerPlugin(ScrollToPlugin);
 
 /**
  * Scroll to a home-page section without putting #id in the URL. From other pages, go home first.
@@ -23,9 +27,25 @@ export function scrollToSection(id: string, navigate: NavigateFunction, pathname
     return Math.min(Math.max(0, el.getBoundingClientRect().top + window.scrollY - margin), max);
   };
 
+  // Eased travel; the page's own smooth scrolling is held off so the two don't fight.
+  const root = document.documentElement;
+  let tween: gsap.core.Tween | undefined;
+  const release = () => {
+    root.style.scrollBehavior = "";
+  };
+  const travel = () => {
+    const y = top();
+    if (reduce) return window.scrollTo({ top: y, behavior: "instant" });
+    root.style.scrollBehavior = "auto";
+    const duration = gsap.utils.clamp(0.6, 1.2, Math.abs(y - window.scrollY) / 2600);
+    tween = gsap.to(window, { scrollTo: { y, autoKill: false }, duration, ease: "power3.inOut", onComplete: release });
+  };
+
   let cancelled = false;
   const stop = () => {
     cancelled = true;
+    tween?.kill();
+    release();
     cleanup();
   };
   const events = ["wheel", "touchstart", "keydown", "pointerdown"] as const;
@@ -45,7 +65,7 @@ export function scrollToSection(id: string, navigate: NavigateFunction, pathname
       started = true;
       // Listeners go on only now, so the tap that opened this doesn't cancel it.
       events.forEach((e) => window.addEventListener(e, stop, { passive: true }));
-      window.scrollTo({ top: top(), behavior: reduce ? "auto" : "smooth" });
+      travel();
       return void requestAnimationFrame(tick);
     }
     const y = window.scrollY;
@@ -54,7 +74,7 @@ export function scrollToSection(id: string, navigate: NavigateFunction, pathname
     if (still < 8) return void requestAnimationFrame(tick); // still moving
     if (Math.abs(top() - y) > 2 && fixes++ < 3) {
       still = 0;
-      window.scrollTo({ top: top(), behavior: reduce ? "auto" : "smooth" });
+      travel();
       return void requestAnimationFrame(tick);
     }
     cleanup();

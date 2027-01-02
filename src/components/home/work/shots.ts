@@ -1,47 +1,62 @@
 import type { Project } from "../../../types";
-import { posterFor } from "../../../lib/media";
 
-// Tall captures of each live site (720px wide, top 1800px), so a frame has something to scroll through.
+// Tall captures of each live site, 720 x 1800. The tiles show different parts of the same capture.
 import shipshot from "./shots/shipshot.webp";
 import bolbhai from "./shots/bolbhai.webp";
 import formly from "./shots/formly.webp";
 import bsdk from "./shots/bsdk.webp";
 
-const SHOTS: Record<string, string> = { shipshot, bolbhai, formly, bsdk };
+export const SHOT_HEIGHT = 1800;
 
-export const shotFor = (p: Project): string | null => SHOTS[p.slug] ?? posterFor(p) ?? null;
-
-interface CardCopy {
-  /** The mat behind the screenshot, taken from each site's own colour so the four read apart at a glance. */
-  tone: string;
-  /** One line under the name (two on a phone). */
-  line: string;
-  /** The few tools that say most about the build (a subset of the project's tags). */
-  stack: string[];
+export interface WorkCopy {
+  shot: string;
+  /** Two short plain sentences for the text column. */
+  about: [string, string];
+  /** Where the second picture starts in the capture, in px from its top. */
+  detail: number;
+  /** What the second picture shows, for screen readers. */
+  detailAlt: string;
+  /** Label of the projects.json spec shown as the feature line. */
+  feature: string;
+  /** Keep this side of the demo still when the tile is narrower than the video. */
+  stillLeft?: boolean;
 }
 
-const COPY: Record<string, CardCopy> = {
+export const COPY: Record<string, WorkCopy> = {
   shipshot: {
-    tone: "#6f95c2",
-    line: "Your coding agent writes the post for you.",
-    stack: ["TypeScript", "MCP SDK", "Playwright"],
+    shot: shipshot,
+    about: ["Ask your coding agent to write a post about what you just built.", "It takes pictures of your running app and drafts for X and LinkedIn."],
+    detail: 1080,
+    detailAlt: "a finished post, ready to copy",
+    feature: "Cost",
+    stillLeft: true,
   },
   bolbhai: {
-    tone: "#2f8f9d",
-    line: "Voice-first billing and khata for shops.",
-    stack: ["Next.js", "LangGraph", "Groq"],
+    shot: bolbhai,
+    about: ["Say what the customer bought and the bill is made for you.", "Stock goes down by itself, and unpaid bills go into the ledger."],
+    detail: 615,
+    detailAlt: "a bill made by voice",
+    feature: "Search",
   },
   formly: {
-    tone: "#d98a2b",
-    line: "Drag-and-drop forms with drop-off analytics.",
-    stack: ["Next.js", "Express.js", "Neon"],
+    shot: formly,
+    about: ["A form builder for client work.", "Drag blocks into place, share a link and see where people drop off."],
+    detail: 425,
+    detailAlt: "a form with colour and corner controls",
+    feature: "Sharing",
   },
   bsdk: {
-    tone: "#7fa650",
-    line: "A chat widget SDK for AI-native websites.",
-    stack: ["Vercel AI SDK", "Pinecone", "Gemini"],
+    shot: bsdk,
+    about: ["Add an AI chat widget to a website you already have.", "Your API keys stay on your server."],
+    detail: 1060,
+    detailAlt: "the setup steps",
+    feature: "Delivery",
   },
 };
 
-export const copyFor = (p: Project): CardCopy =>
-  COPY[p.slug] ?? { tone: "var(--text-2)", line: p.descriptor || p.desc, stack: p.tags.slice(0, 3) };
+/** A still from the project's demo video, when it has one. */
+export function videoStill(p: Project): string | null {
+  const { type, url } = p.thumbnail;
+  if (type !== "video" || !url.includes("/video/upload/")) return null;
+  return url.replace("/video/upload/", "/video/upload/so_4,w_800,q_auto,f_jpg/").replace(/\.\w+$/, ".jpg");
+}

@@ -1,190 +1,161 @@
-import { useRef, useState } from "react";
 import { Link, useParams } from "react-router";
-import { motion, useReducedMotion } from "motion/react";
+import { FiArrowUpRight } from "react-icons/fi";
 import { getProject, projects } from "../data";
 import { getIcon } from "../data/iconMap";
 import { notFoundMeta, projectMeta } from "../lib/seo";
 import { useSeo } from "../lib/useSeo";
-import Container from "../components/ui/Container";
-import Reveal from "../components/ui/Reveal";
-import { TextAnimate } from "../components/ui/TextAnimate";
-import { PopItem, PopList } from "../components/ui/PopList";
-import ProgressiveBlur from "../components/ui/ProgressiveBlur";
+import { actionLinks } from "../lib/projectLinks";
+import { cn } from "../lib/utils";
+import { COPY, SHOT_HEIGHT } from "../components/home/work/shots";
 import ProjectActionBar from "../components/projects/ProjectActionBar";
 import ProjectMedia from "../components/projects/ProjectMedia";
+import { NUDGE, PRIMARY, QUIET } from "../components/projects/ui";
+import { useDeparture, useLanding } from "../components/projects/flight";
+import ProjectNav from "../components/projects/ProjectNav";
+import { useUnfold } from "../components/projects/unfold";
 import NotFound from "./NotFound";
 
-const COLLAPSED = 168; // px of overview shown before "Read more"
+const TILE = "rounded-2xl bg-surface-studio p-4 lg:p-6";
 
 export default function ProjectDetail() {
   const { slug = "" } = useParams();
   const project = getProject(slug);
-  const reduce = useReducedMotion();
-  const [open, setOpen] = useState(false);
-  const body = useRef<HTMLDivElement>(null);
+  const page = useUnfold<HTMLElement>(slug);
   useSeo(project ? projectMeta(project) : notFoundMeta(`/projects/${slug}`));
+  // The picture picked on the page before flies into this one.
+  const landing = useLanding<HTMLDivElement>(slug);
+  useDeparture(slug, landing);
 
   if (!project) return <NotFound />;
 
-  const long = project.overview.length > 380;
   const index = projects.findIndex((p) => p.slug === project.slug);
   const next = projects[(index + 1) % projects.length];
   const prev = projects[(index - 1 + projects.length) % projects.length];
+  const copy = COPY[project.slug];
 
   return (
-    <article className="pb-16 md:pb-0">
-      {/* Hero */}
-      <header className="pb-8 pt-10 md:pt-14">
-        <Container>
-          <div>
-            <p className="flex flex-wrap items-center gap-x-3 font-mono text-xs uppercase tracking-widest text-text-secondary">
-              <Link to="/projects" className="hover:text-text-primary">Projects</Link>
-              <span aria-hidden>/</span>
-              <span className="text-accent-text">{project.num}</span>
-              <span aria-hidden>·</span>
-              {project.type}
-              <span aria-hidden>·</span>
-              {project.year}
-            </p>
-            <TextAnimate
-              key={project.slug}
-              as="h1"
-              by="character"
-              animation="blurInUp"
-              duration={0.6}
-              once
-              className="mt-4 font-display text-5xl leading-[1.05] md:text-7xl"
-            >
-              {project.name}
-            </TextAnimate>
-            <TextAnimate
-              key={`${project.slug}-d`}
-              as="p"
-              by="word"
-              animation="blurIn"
-              duration={0.6}
-              delay={0.3}
-              once
-              className="mt-4 max-w-2xl leading-relaxed text-text-secondary"
-            >
-              {project.descriptor}
-            </TextAnimate>
+    <article key={slug} ref={page} className="mx-auto max-w-[1200px] px-5 pb-6 pt-6 md:px-6 lg:pt-12">
+      <div className="grid grid-cols-1 gap-8 lg:grid-cols-[300px_minmax(0,1fr)] lg:gap-12">
+        <header data-head className="lg:sticky lg:top-28 lg:self-start">
+          <p className="flex flex-wrap gap-x-4 text-[13px] text-text-secondary">
+            <Link to="/projects" className="underline decoration-border-studio underline-offset-4 hover:text-text-primary hover:decoration-current">
+              Projects
+            </Link>
+            <span className="tabular-nums">{project.num}</span>
+            <span>{project.type}</span>
+            <span className="tabular-nums">{project.year}</span>
+          </p>
+          <h1 className="mt-3 text-[clamp(1.75rem,4vw,2.25rem)] font-medium leading-tight tracking-tight">{project.name}</h1>
+          <p className="mt-3 max-w-md text-pretty text-[15px] leading-relaxed text-text-secondary">{project.descriptor}</p>
+          <div className="mt-6 hidden flex-wrap gap-2 lg:flex">
+            {actionLinks(project).map((l, i) => (
+              <a key={l.url} href={l.url} target="_blank" rel="noreferrer" aria-label={`${project.name}: ${l.label}`} className={i === 0 ? PRIMARY : QUIET}>
+                <l.Icon size={15} aria-hidden />
+                {l.label}
+                <FiArrowUpRight size={15} aria-hidden className={NUDGE} />
+              </a>
+            ))}
           </div>
-        </Container>
-      </header>
+        </header>
 
-      {/* Video or screenshot only (ProjectMedia renders nothing if neither loads) */}
-      <Container>
-        <Reveal>
-          <ProjectMedia project={project} />
-        </Reveal>
-      </Container>
-
-      {/* Content */}
-      <Container className="mt-12 grid gap-14 md:mt-16 md:grid-cols-[1fr_20rem]">
-        <div className="min-w-0">
-          <div>
-            <TextAnimate as="h2" by="text" animation="slideRight" className="font-mono text-xs uppercase tracking-widest text-text-secondary">
-              Overview
-            </TextAnimate>
-            <div className="relative mt-6">
-              <motion.div
-                ref={body}
-                initial={false}
-                animate={{ height: long && !open ? COLLAPSED : "auto" }}
-                transition={{ duration: reduce ? 0 : 0.5, ease: [0.22, 1, 0.36, 1] }}
-                className="overflow-hidden"
-              >
-                <div className="space-y-5">
-                  {project.overview.split(/\n\n/).map((para, pi) => (
-                    <TextAnimate key={project.slug + pi} as="p" by="word" animation="blurIn" duration={1} delay={0.1} once className="text-lg leading-[1.75]">
-                      {para}
-                    </TextAnimate>
-                  ))}
-                </div>
-              </motion.div>
-              {long && !open && <ProgressiveBlur position="bottom" height="110px" blurAmount={10} />}
+        <div className="grid min-w-0 grid-cols-2 gap-3">
+          {/* Video or screenshot only (ProjectMedia renders nothing if neither loads) */}
+          <div ref={landing} className="relative z-10 has-[>[data-frame]:empty]:hidden col-span-2">
+            <div data-frame>
+              <ProjectMedia key={project.slug} project={project} />
             </div>
-            {long && (
-              <button
-                type="button"
-                onClick={() => setOpen((o) => !o)}
-                aria-expanded={open}
-                className="mt-6 border border-border-studio px-4 py-2.5 font-mono text-xs transition-colors hover:border-accent-text hover:text-accent-text"
-              >
-                {open ? "Show less ↑" : "Read the full overview ↓"}
-              </button>
-            )}
           </div>
 
-          <div className="mt-14">
-            <TextAnimate as="h2" by="text" animation="slideRight" className="font-mono text-xs uppercase tracking-widest text-text-secondary">
-              Built with
-            </TextAnimate>
-            <PopList key={project.slug} className="mt-5 flex flex-wrap gap-2">
-              {project.tags.map((t, i) => {
-                const Icon = getIcon(project.tagIcons[i] ?? "");
-                return (
-                  <PopItem key={t} className="flex items-center gap-2 border border-border-studio bg-surface-studio px-3 py-1.5 text-sm transition-[translate,border-color] hover:-translate-y-0.5 hover:border-accent-text">
-                    {Icon && <Icon size={15} aria-hidden className="text-text-secondary" />}
-                    {t}
-                  </PopItem>
-                );
-              })}
-            </PopList>
+          <div data-reveal className="col-span-2">
+            <section className={TILE}>
+              <h2 className="text-lg font-medium tracking-tight">Overview</h2>
+              <div className="mt-2 max-w-[65ch] space-y-3 text-pretty text-[15px] leading-relaxed text-text-secondary lg:mt-3 lg:space-y-4 lg:text-base lg:leading-[1.75]">
+                {project.overview.split(/\n\n/).map((para) => (
+                  <p key={para}>{para}</p>
+                ))}
+              </div>
+            </section>
+          </div>
+
+          {/* Parts of the same capture of the live site that the home page shows. */}
+          {copy &&
+            [
+              { top: 0, alt: `${project.name} home page` },
+              { top: copy.detail, alt: `${project.name}: ${copy.detailAlt}` },
+            ].map((s, i) => (
+              <div data-reveal key={s.alt}>
+                <div className="group/tile h-44 overflow-hidden rounded-2xl bg-surface-studio px-2 pt-2 md:h-64 lg:h-[360px] lg:px-4 lg:pt-4">
+                  <div className="relative size-full origin-bottom overflow-hidden rounded-t-lg bg-bg-studio transition-transform duration-300 ease-out motion-safe:[@media(hover:hover)]:group-hover/tile:scale-[1.025]">
+                    <img
+                      src={copy.shot}
+                      alt={s.alt}
+                      width={720}
+                      height={SHOT_HEIGHT}
+                      loading="lazy"
+                      decoding="async"
+                      className="absolute inset-x-0 top-0 h-auto w-full max-w-none"
+                      style={{ transform: `translateY(-${(s.top / SHOT_HEIGHT) * 100}%)` }}
+                    />
+                  </div>
+                </div>
+              </div>
+            ))}
+
+          {project.specs.length > 0 && (
+            <div className="col-span-2">
+              <h2 className="mb-3 mt-3 text-lg lg:mt-6 font-medium tracking-tight">At a glance</h2>
+              <dl className="grid grid-cols-2 gap-2 md:grid-cols-3 lg:grid-cols-2 lg:gap-3">
+                {project.specs.map((s, i) => (
+                  // An odd one out takes the whole last line.
+                  <div
+                    data-reveal
+                    key={project.slug + s.label}
+                    // Whatever is left over on the last line takes all of it: two across on phones and desktop, three on tablets.
+                    className={cn(
+                      "flex",
+                      i === project.specs.length - 1 && [
+                        project.specs.length % 2 === 1 && "col-span-2",
+                        project.specs.length % 3 === 1 ? "md:col-span-3" : project.specs.length % 3 === 2 ? "md:col-span-2" : "md:col-span-1",
+                        project.specs.length % 2 === 1 ? "lg:col-span-2" : "lg:col-span-1",
+                      ],
+                    )}
+                  >
+                    <div className={`${TILE} w-full`}>
+                      <dt className="text-xs text-text-secondary lg:text-[13px]">{s.label}</dt>
+                      <dd className="mt-1 text-pretty text-sm font-medium leading-snug lg:mt-2 lg:text-lg lg:tracking-tight">{s.value}</dd>
+                    </div>
+                  </div>
+                ))}
+              </dl>
+            </div>
+          )}
+
+          <div data-reveal className="col-span-2">
+            <section className={TILE}>
+              <h2 className="text-lg font-medium tracking-tight">Built with</h2>
+              <ul className="mt-4 flex flex-wrap gap-1.5">
+                {project.tags.map((t, i) => {
+                  const Icon = getIcon(project.tagIcons[i] ?? "");
+                  return (
+                    <li key={t} className="inline-flex items-center gap-2 rounded-full bg-bg-studio px-3 py-2 text-sm text-text-secondary transition-colors hover:text-text-primary">
+                      {Icon && <Icon size={14} aria-hidden />}
+                      {t}
+                    </li>
+                  );
+                })}
+              </ul>
+            </section>
           </div>
         </div>
+      </div>
 
-        {project.specs.length > 0 && (
-        <aside className="md:sticky md:top-24 md:self-start">
-          <div>
-            <TextAnimate as="h2" by="text" animation="slideRight" className="font-mono text-xs uppercase tracking-widest text-text-secondary">
-              At a glance
-            </TextAnimate>
-            <dl className="mt-5 border-t border-border-studio">
-              {project.specs.map((s, si) => (
-                <div key={project.slug + s.label} className="border-b border-border-studio py-4">
-                  <TextAnimate as="dt" by="text" animation="fadeIn" delay={si * 0.05} className="font-mono text-[11px] uppercase tracking-widest text-text-secondary">
-                    {s.label}
-                  </TextAnimate>
-                  <TextAnimate as="dd" by="word" animation="blurIn" duration={0.5} delay={0.1 + si * 0.05} className="mt-1.5 text-sm leading-snug">
-                    {s.value}
-                  </TextAnimate>
-                </div>
-              ))}
-            </dl>
-          </div>
-        </aside>
-        )}
-      </Container>
-
-      {/* Previous / next */}
-      <nav aria-label="More projects" className="mt-8 border-t border-border-studio py-5 lg:mt-20 lg:py-12">
-        <Container className="grid grid-cols-2 gap-2 lg:gap-5">
-          {[
-            { p: prev, label: "← Previous", align: "text-left" },
-            { p: next, label: "Next →", align: "text-right" },
-          ].map(({ p, label, align }) => (
-            <Link
-              key={label}
-              to={`/projects/${p.slug}`}
-              className={`group min-w-0 rounded-lg border border-border-studio bg-surface-studio px-3 py-2.5 transition-all duration-200 hover:-translate-y-0.5 hover:border-text-secondary lg:p-5 ${align}`}
-            >
-              <p className="font-mono text-[10px] uppercase tracking-wider text-text-secondary lg:text-[11px] lg:tracking-widest">{label}</p>
-              <TextAnimate
-                key={p.slug}
-                as="p"
-                by="text"
-                animation="blurInUp"
-                className="mt-1 overflow-hidden font-display text-base leading-tight sm:text-lg lg:mt-2 lg:text-3xl"
-                segmentClassName="max-w-full truncate align-bottom"
-              >
-                {p.name}
-              </TextAnimate>
-              <p className="mt-1 hidden truncate font-mono text-[11px] text-text-secondary lg:block">{p.type}</p>
-            </Link>
-          ))}
-        </Container>
+      <nav data-reveal aria-label="More projects" className="mt-12 lg:mt-20">
+        <ProjectNav prev={prev} next={next} />
+        <div className="mt-6 flex justify-center">
+          <Link to="/projects" className={QUIET}>
+            All projects
+          </Link>
+        </div>
       </nav>
 
       <ProjectActionBar project={project} />

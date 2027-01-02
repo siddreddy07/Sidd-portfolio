@@ -2,7 +2,7 @@ import { Fragment, type ReactNode } from "react";
 import { motion, useReducedMotion, type Variants } from "motion/react";
 
 // A paragraph whose words surface one after another when it scrolls into view, shared by the sections written as
-// sentences. <Mark> underlines a key phrase in the album colour of the song on the Spotify card (--graph).
+// sentences. <Mark> underlines a key phrase in --graph.
 
 const surface: Variants = {
   hidden: { opacity: 0, y: "0.25em" },

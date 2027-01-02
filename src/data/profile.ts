@@ -8,7 +8,7 @@ export const PROFILE = {
   region: "Andhra Pradesh",
   country: "IN",
   summary:
-    "Full stack developer who builds and ships complete products, mostly with Node.js, React and Next.js on PostgreSQL and MongoDB. Most recent work is in AI: agents that take real actions, chat that answers from a company's own documents, and voice apps for small shops.",
+    "I build products by myself, from the screen you tap down to the database. Mostly Node.js, React and Next.js, on PostgreSQL and MongoDB. Lately they have AI inside that does a real job, so it has to get that job right.",
   focus: ["AI agents", "RAG", "Browser automation", "Developer tools", "Backend systems"],
   education: {
     school: "Andhra University College of Engineering",
@@ -27,11 +27,5 @@ export const PROFILE = {
     "reaidy.io": { start: "2024-08", end: "2024-10" },
   } as Record<string, { start: string; end: string }>,
   // Resume projects without a page on the site.
-  extraProjects: [
-    {
-      name: "SIFT — Multimodal AI Search",
-      tags: ["LlamaIndex", "LlamaParse", "Cohere Embeddings", "Pinecone", "Node.js"],
-      desc: "Multimodal RAG pipeline that ingests PDFs, images and web content and answers questions from retrieved context, with parsing, chunking, embeddings, vector indexing and metadata-aware retrieval with source traceability.",
-    },
-  ],
+  extraProjects: [] as { name: string; tags: string[]; desc: string }[],
 };

@@ -78,8 +78,8 @@
       "slug": "bolbhai",
       "newUntil": "2026-12-07",
       "name": "BolBhai",
-      "desc": "Voice-first billing, stock and khata app for small shopkeepers in India. Say what the customer bought and a slip appears.",
-      "descriptor": "Voice-first billing, stock & khata app for Indian shopkeepers",
+      "desc": "Voice-first billing, stock and ledger app for small shopkeepers in India. Say what the customer bought and a slip appears.",
+      "descriptor": "Voice-first billing, stock & ledger app for Indian shopkeepers",
       "tags": [
         "Next.js",
         "Express.js",
@@ -106,11 +106,11 @@
       "specs": [
         { "label": "Billing", "value": "Say the order out loud and the bill is made for you" },
         { "label": "Stock", "value": "Stock goes down by itself after every sale" },
-        { "label": "Khata", "value": "Unpaid bills are saved, and customers can pay online" },
+        { "label": "Ledger", "value": "Unpaid bills are saved, and customers can pay online" },
         { "label": "Search", "value": "Finds the right item from 22,000 products, even if it is spelled wrong" },
         { "label": "Sales", "value": "See what you sold today, this week and this month" }
       ],
-      "overview": "BolBhai is a billing app for small shops in India. Instead of typing, the shopkeeper presses the mic and says what the customer bought, like \"1 kg atta, 5 litre Surf Excel\". The app finds the items, makes the bill and updates the stock.\n\nIf a customer has not paid yet, the bill goes into the khata (the credit book). Unpaid bills are kept by week and month, and the customer can pay online later.",
+      "overview": "BolBhai is a billing app for small shops in India. Instead of typing, the shopkeeper presses the mic and says what the customer bought, like \"1 kg atta, 5 litre Surf Excel\". The app finds the items, makes the bill and updates the stock.\n\nIf a customer has not paid yet, the bill goes into the ledger (the credit book). Unpaid bills are kept by week and month, and the customer can pay online later.",
       "links": [
         {
           "label": "Live Site",
@@ -190,7 +190,7 @@
     {
       "num": "04",
       "slug": "bsdk",
-      "name": "BSDK",
+      "name": "BotSDK",
       "desc": "A Chat SDK for AI-native websites. Drop in a branded chat widget (@bsdk/ui), run the AI flow server-side (@bsdk/server), and manage bots & knowledge from a dashboard. Live now.",
       "descriptor": "AI-native chat SDK — drop-in widget, server-side AI via createBSDK(), dashboard-managed bots, RAG knowledge & streaming responses",
       "tags": [
@@ -236,7 +236,7 @@
           "value": "Streaming HTTP chat responses + tool calling"
         }
       ],
-      "overview": "BSDK (Bot Sense Data Knowledge) lets developers add an AI chat layer to an existing website without rebuilding their product. The @bsdk/ui package renders a fully-brandable chat widget, while @bsdk/server powers the server-side AI flow through createBSDK(...), and npx @bsdk/cli init scaffolds setup in seconds. Connect providers such as Gemini, Groq, OpenAI, or Anthropic through the Vercel AI SDK — supporting unified tool calling across every provider — while keeping API keys server-side. Each implementation runs a Dashboard-managed Bot identified by a botId; website-specific knowledge is optional — businesses can upload documents that are processed with Cohere embeddings and Pinecone retrieval. Answers are delivered through streaming HTTP responses, and the widget exposes full branding controls: title, welcome message, position, trigger design, colors, images, and chat-bubble styling. Already built and live.",
+      "overview": "BotSDK lets developers add an AI chat layer to an existing website without rebuilding their product. The @bsdk/ui package renders a fully-brandable chat widget, while @bsdk/server powers the server-side AI flow through createBSDK(...), and npx @bsdk/cli init scaffolds setup in seconds. Connect providers such as Gemini, Groq, OpenAI, or Anthropic through the Vercel AI SDK — supporting unified tool calling across every provider — while keeping API keys server-side. Each implementation runs a Dashboard-managed Bot identified by a botId; website-specific knowledge is optional — businesses can upload documents that are processed with Cohere embeddings and Pinecone retrieval. Answers are delivered through streaming HTTP responses, and the widget exposes full branding controls: title, welcome message, position, trigger design, colors, images, and chat-bubble styling. Already built and live.",
       "links": [
         {
           "label": "Live Site",
@@ -623,6 +623,66 @@
       "thumbnail": {
         "type": "image",
         "url": ""
+      }
+    },
+    {
+      "num": "11",
+      "slug": "sift",
+      "name": "SIFT",
+      "desc": "A search engine you talk to. It searches the web, your uploaded files and your connected accounts, then streams back a sourced answer.",
+      "descriptor": "Multimodal AI search over the web and your own files",
+      "tags": [
+        "Node.js",
+        "Express.js",
+        "MongoDB",
+        "Redis",
+        "Pinecone",
+        "Cohere",
+        "BullMQ",
+        "Next.js"
+      ],
+      "tagIcons": [
+        "SiNodedotjs",
+        "SiExpress",
+        "SiMongodb",
+        "SiRedis",
+        "FiDatabase",
+        "FiCpu",
+        "SiRedis",
+        "SiNextdotjs"
+      ],
+      "typePill": "FULLSTACK AI",
+      "type": "Fullstack",
+      "year": "2026",
+      "specs": [
+        {
+          "label": "Search",
+          "value": "Web, images, YouTube and page scraping"
+        },
+        {
+          "label": "Your files",
+          "value": "PDFs and images, embedded in Pinecone"
+        },
+        {
+          "label": "Answers",
+          "value": "Streamed live, with their sources"
+        },
+        {
+          "label": "Accounts",
+          "value": "Gmail, Calendar, Slack, Telegram and YouTube"
+        }
+      ],
+      "overview": "SIFT is a search assistant you talk to. The model picks the tools it needs, runs them side by side (web, image and video search, page scraping, your own knowledge base and your connected accounts) and streams the answer to the chat with its sources. PDFs, images and documents you upload are split, embedded and stored in Pinecone, so it can answer from them too.",
+      "links": [
+        {
+          "label": "GitHub",
+          "url": "https://github.com/siddreddy07/SIFT---AI-Search",
+          "icon": "SiGithub"
+        }
+      ],
+      "thumbnail": {
+        "type": "video",
+        "url": "https://res.cloudinary.com/dtgf2auzt/video/upload/v1786471830/SIFT_Demo_f0ravq.mp4"
       }
     }
   ]

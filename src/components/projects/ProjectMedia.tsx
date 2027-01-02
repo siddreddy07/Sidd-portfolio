@@ -1,13 +1,15 @@
 import { useState } from "react";
 import type { Project } from "../../types";
-import { posterFor, videoFor } from "../../lib/media";
+import { videoFor } from "../../lib/media";
+import { stillOf } from "./art";
+import { PlayIcon } from "./ui";
 
 /**
  * The project's screenshot first, always. If the project has a demo video, a liquid-glass "Play demo" button sits
  * on the image; the video only loads and plays after it is clicked. No video (or it fails) means no button.
  */
 export default function ProjectMedia({ project }: { project: Project }) {
-  const poster = posterFor(project);
+  const poster = stillOf(project);
   const video = videoFor(project);
   const [videoFailed, setVideoFailed] = useState(false);
   const [posterFailed, setPosterFailed] = useState(false);
@@ -16,10 +18,10 @@ export default function ProjectMedia({ project }: { project: Project }) {
   const hasVideo = !!video && !videoFailed;
   const showPoster = !!poster && !posterFailed;
   if (!hasVideo && !showPoster) return null;
-  const showVideo = hasVideo && (playing || !showPoster);
+  const showVideo = hasVideo && playing;
 
   return (
-    <figure className="relative aspect-[16/9] overflow-hidden rounded-2xl border border-border-studio bg-surface-studio">
+    <figure className="relative aspect-[16/9] overflow-hidden rounded-2xl bg-surface-studio">
       {showVideo ? (
         <video
           key={video}
@@ -36,24 +38,26 @@ export default function ProjectMedia({ project }: { project: Project }) {
         />
       ) : (
         <>
-          <img
-            src={poster!}
-            alt={`${project.name} screenshot`}
-            decoding="async"
-            onError={() => setPosterFailed(true)}
-            className="absolute inset-0 size-full object-cover object-top"
-          />
+          {showPoster && (
+            <img
+              src={poster!}
+              alt={`${project.name} screenshot`}
+              decoding="async"
+              onError={() => setPosterFailed(true)}
+              className="absolute inset-0 size-full object-cover object-top"
+            />
+          )}
           {hasVideo && (
-            <button
-              type="button"
-              onClick={() => setPlaying(true)}
-              className="live-glossy absolute left-1/2 top-1/2 inline-flex -translate-x-1/2 -translate-y-1/2 items-center gap-2 rounded-full px-5 py-3 text-sm font-medium hover:scale-105"
-            >
-              <svg viewBox="0 0 24 24" aria-hidden className="size-4 fill-current">
-                <path d="M8 5.5v13a1 1 0 0 0 1.5.86l10.5-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5Z" />
-              </svg>
-              Play demo
-            </button>
+            <span className="pointer-events-none absolute inset-0 grid place-items-center">
+              <button
+                type="button"
+                onClick={() => setPlaying(true)}
+                className="glass-clear pointer-events-auto inline-flex min-h-12 cursor-pointer items-center gap-2 rounded-full pl-5 pr-6 text-sm font-medium transition-[scale] duration-200 ease-out active:scale-[0.96] motion-safe:[@media(hover:hover)]:hover:scale-110"
+              >
+                <PlayIcon />
+                Play demo
+              </button>
+            </span>
           )}
         </>
       )}

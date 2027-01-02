@@ -28,6 +28,16 @@
   border-radius: 24%;
   background: var(--gh-0);
 }
+@media (prefers-reduced-motion: no-preference) {
+  /* The day being read lifts out of the grid. */
+  .gh-cell {
+    transition: transform 120ms ease-out;
+  }
+  .gh-cell[data-selected] {
+    transform: scale(1.3);
+    z-index: 1;
+  }
+}
 .gh-cell > i {
   position: absolute;
   inset: 0;

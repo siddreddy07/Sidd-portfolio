@@ -110,11 +110,11 @@ export const FAQ: { q: string; a: string }[] = [
   },
   {
     q: `What does ${SITE.name} build?`,
-    a: `${PROFILE.summary} Projects include ${projects.map((p) => p.name).join(", ")} and SIFT.`,
+    a: `${PROFILE.summary} Projects include ${projects.map((p) => p.name).join(", ")}.`,
   },
   {
-    q: "What is BSDK?",
-    a: `BSDK is an embeddable AI chat SDK built by ${SITE.name}. Developers add a branded chat widget (@bsdk/ui) to a website and run the AI flow server-side (@bsdk/server), with document-grounded answers from Cohere embeddings and Pinecone retrieval, and streamed responses through the Vercel AI SDK.`,
+    q: "What is BotSDK?",
+    a: `BotSDK is an embeddable AI chat SDK built by ${SITE.name}. Developers add a branded chat widget (@bsdk/ui) to a website and run the AI flow server-side (@bsdk/server), with document-grounded answers from Cohere embeddings and Pinecone retrieval, and streamed responses through the Vercel AI SDK.`,
   },
   // One answer per main project, so a search for the project also leads to its author.
   ...["shipshot", "bolbhai", "mew-claw", "formly"].flatMap((slug) => {
@@ -213,7 +213,39 @@ export function notFoundMeta(path: string): PageMeta {
   return { path, title: `Page not found · ${SITE.name}`, description: HOME_DESCRIPTION, noindex: true };
 }
 
+export function resumeMeta(): PageMeta {
+  return {
+    path: "/resume",
+    title: `Resume · ${SITE.name}`,
+    description: clip(`Resume of ${SITE.name}: experience, projects, skills and education. ${PROFILE.summary}`),
+    jsonLd: {
+      "@context": "https://schema.org",
+      "@graph": [
+        breadcrumb([{ name: SITE.name, path: "/" }, { name: "Resume", path: "/resume" }]),
+        { "@type": "Person", "@id": PERSON_ID, name: SITE.name, url: SITE.url },
+      ],
+    },
+  };
+}
+
+export function aboutMeta(): PageMeta {
+  return {
+    path: "/about",
+    title: `About · ${SITE.name}`,
+    description: clip(`About ${SITE.name}, full stack developer from ${PROFILE.city}. ${PROFILE.summary}`),
+    type: "profile",
+    jsonLd: {
+      "@context": "https://schema.org",
+      "@graph": [
+        { "@type": "AboutPage", url: absUrl("/about"), name: `About ${SITE.name}`, mainEntity: personRef },
+        breadcrumb([{ name: SITE.name, path: "/" }, { name: "About", path: "/about" }]),
+        { "@type": "Person", "@id": PERSON_ID, name: SITE.name, url: SITE.url },
+      ],
+    },
+  };
+}
+
 /** Every indexable route, for prerendering and the sitemap. */
 export function allRoutes(): PageMeta[] {
-  return [homeMeta(), projectsMeta(), ...projects.map(projectMeta)];
+  return [homeMeta(), projectsMeta(), aboutMeta(), resumeMeta(), ...projects.map(projectMeta)];
 }

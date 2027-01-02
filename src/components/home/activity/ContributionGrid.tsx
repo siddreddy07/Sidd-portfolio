@@ -1,8 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
 import { gsap } from "gsap";
 import { useGSAP } from "@gsap/react";
-import { SiGithub } from "react-icons/si";
-import { SITE } from "../../../config/site";
 import type { Activity } from "../../../lib/github";
 import { format, monthsOf, plural } from "./year";
 import "./activity.css";
@@ -156,13 +154,13 @@ export default function ContributionGrid({ data }: { data: Activity }) {
     { earlier: true, a: 0, b: Math.min(days.length - 1, cols * 7 - lead - 1) },
     { earlier: false, a: Math.max(0, (weeks - cols) * 7 - lead), b: days.length - 1 },
   ];
-  const figure = "font-display text-[2.5rem] leading-none tabular-nums text-text-primary sm:text-5xl";
-  const caption = "mt-1.5 text-[0.8125rem] leading-snug text-text-secondary sm:text-sm";
+  const figure = "text-lg lg:text-2xl font-medium leading-none tracking-[-0.02em] tabular-nums text-text-primary";
+  const caption = "mt-0.5 text-[0.6875rem] leading-snug text-text-secondary lg:mt-1.5 lg:text-[0.8125rem]";
 
   return (
-    <div ref={root} className="gh-scale mt-2 md:mt-4">
+    <div ref={root} className="gh-scale">
       {narrow && (
-        <div role="group" aria-label="Part of the year shown" className="mb-4 grid grid-cols-2 gap-1 rounded-full border border-border-studio p-1">
+        <div role="group" aria-label="Part of the year shown" className="mx-auto mb-2 flex w-fit gap-0.5 rounded-full border border-border-studio p-0.5">
           {halves.map((h) => (
             <button
               key={String(h.earlier)}
@@ -172,7 +170,7 @@ export default function ContributionGrid({ data }: { data: Activity }) {
                 setEarlier(h.earlier);
                 setShowing(false);
               }}
-              className={`min-h-11 rounded-full text-sm font-medium transition-colors ${earlier === h.earlier ? "bg-text-primary text-bg-studio" : "text-text-secondary"}`}
+              className={`min-h-7 rounded-full px-2.5 text-[11px] font-medium transition-colors ${earlier === h.earlier ? "bg-text-primary text-bg-studio" : "text-text-secondary"}`}
             >
               {/* A week in from each end, so a few stray days don't name the range. */}
               {format(days[h.a + 6].date, { month: "short" })} to {h.earlier ? format(days[h.b - 6].date, { month: "short" }) : "today"}
@@ -246,11 +244,7 @@ export default function ContributionGrid({ data }: { data: Activity }) {
         </div>
       </div>
 
-      <div className="mt-3 flex flex-wrap items-center justify-between gap-x-6 gap-y-1">
-        <a href={SITE.github} target="_blank" rel="noreferrer" className="group inline-flex min-h-11 items-center gap-2 text-sm font-medium text-text-primary">
-          <SiGithub aria-hidden />
-          <span className="underline decoration-border-studio underline-offset-4 transition-colors group-hover:decoration-current">See it on GitHub</span>
-        </a>
+      <div className="mt-2 flex justify-end lg:mt-3">
         <p aria-hidden className="flex items-center gap-1 text-xs text-text-secondary">
           <span className="mr-1">Less</span>
           {[0, 1, 2, 3, 4].map((level) => (
@@ -260,12 +254,12 @@ export default function ContributionGrid({ data }: { data: Activity }) {
         </p>
       </div>
 
-      <ul className="mt-5 grid grid-cols-3 divide-x divide-border-studio border-t border-border-studio pt-5 md:mt-6 md:pt-6">
-        <li className="pr-3">
+      <ul className="mt-2 grid grid-cols-3 gap-2 border-t border-border-studio pt-2 lg:mt-4 lg:gap-3 lg:pt-4">
+        <li>
           <p className={figure}>{activeDays}</p>
           <p className={caption}>active days</p>
         </li>
-        <li className="px-3 sm:px-6">
+        <li>
           <button type="button" onClick={showBest} className="group block w-full text-left">
             <span className={`block ${figure}`}>{bestDay.count}</span>
             <span className={`block underline decoration-border-studio underline-offset-4 transition-colors group-hover:decoration-current ${caption}`}>
@@ -273,7 +267,7 @@ export default function ContributionGrid({ data }: { data: Activity }) {
             </span>
           </button>
         </li>
-        <li className="pl-3 sm:pl-6">
+        <li>
           <p className={figure}>{currentStreak > 0 ? currentStreak : longestRun}</p>
           <p className={caption}>{currentStreak > 0 ? "day streak, still going" : "days in the longest streak"}</p>
         </li>

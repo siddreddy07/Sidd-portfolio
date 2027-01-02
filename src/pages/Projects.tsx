@@ -1,32 +1,20 @@
 import { projectsMeta } from "../lib/seo";
 import { useSeo } from "../lib/useSeo";
 import ProjectGrid from "../components/projects/ProjectGrid";
-import Container from "../components/ui/Container";
-import { TextAnimate } from "../components/ui/TextAnimate";
+import { useArrival } from "../components/projects/arrive";
 
 export default function Projects() {
   useSeo(projectsMeta());
+  const page = useArrival<HTMLElement>();
   return (
-    <section className="py-16 md:py-24">
-      <Container>
-        <TextAnimate as="h1" by="character" animation="blurInUp" duration={0.5} once className="font-display text-5xl md:text-6xl">
-          Projects
-        </TextAnimate>
-        <TextAnimate
-          as="p"
-          by="word"
-          animation="blurIn"
-          duration={0.6}
-          delay={0.25}
-          once
-          className="mt-4 max-w-xl text-text-secondary"
-        >
-          Newest first. Each card links to the live site, the repo, or the package where one exists.
-        </TextAnimate>
-        <div className="mt-8 md:mt-12">
-          <ProjectGrid />
-        </div>
-      </Container>
+    <section ref={page} className="mx-auto max-w-[1200px] px-5 pb-6 pt-3 md:px-6 lg:pb-10 lg:pt-14">
+      <h1 data-enter className="text-[clamp(2.25rem,6vw,3.5rem)] font-medium leading-none tracking-[-0.035em]">Projects</h1>
+      <p data-enter className="mt-2 max-w-md text-pretty text-sm lg:mt-4 lg:text-base leading-relaxed text-text-secondary">
+        Things I've built, newest ones first. Open any of them, try it, or read the code.
+      </p>
+      <div className="mt-4 lg:mt-8">
+        <ProjectGrid />
+      </div>
     </section>
   );
 }

@@ -7,20 +7,33 @@ import GitHubActivity from "../components/home/GitHubActivity";
 import ExperienceList from "../components/home/ExperienceList";
 import Stack from "../components/home/Stack";
 import Contact from "../components/home/Contact";
-import Footer from "../components/layout/Footer";
+import SectionMotion from "../components/ui/SectionMotion";
 
 export default function Home() {
   useSeo(homeMeta());
   return (
     <>
-      <Hero />
-      <About />
-      <SelectedWork />
-      <GitHubActivity />
-      <ExperienceList />
-      <Stack />
-      <Contact />
-      <Footer />
+      <SectionMotion>
+        <Hero />
+      </SectionMotion>
+      <SectionMotion>
+        <About />
+      </SectionMotion>
+      <SectionMotion>
+        <SelectedWork />
+      </SectionMotion>
+      <SectionMotion>
+        <GitHubActivity />
+      </SectionMotion>
+      <SectionMotion>
+        <ExperienceList />
+      </SectionMotion>
+      <SectionMotion>
+        <Stack />
+      </SectionMotion>
+      <SectionMotion>
+        <Contact />
+      </SectionMotion>
     </>
   );
 }

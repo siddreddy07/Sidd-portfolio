@@ -1,55 +1,49 @@
-import { lazy, Suspense, useCallback, useState } from "react";
-import { createPortal } from "react-dom";
-import { FiGlobe } from "react-icons/fi";
-import { SITE } from "../../config/site";
+import { useId } from "react";
+import { motion } from "motion/react";
 import { useVisits } from "../../lib/visits";
 
-// The globe (WebGL + flags) only loads once someone shows interest in it.
-const loadDialog = () => import("../visitors/VisitorsDialog");
-const VisitorsDialog = lazy(loadDialog);
+// The name, exactly as wide as the page, printed in faded earthy colours with a grain over them, like an old poster.
+// Only the very feet of the letters run off the page.
+function Wordmark() {
+  const id = useId();
+  return (
+    <svg viewBox="0 0 560 98" aria-hidden className="block w-full overflow-hidden">
+      <defs>
+        {/* One colour: faded rust, thinning downwards. */}
+        <linearGradient id={`${id}ink`} x1="0" y1="0" x2="0" y2="98" gradientUnits="userSpaceOnUse">
+          <stop offset="0" stopColor="#b0603f" />
+          <stop offset="1" stopColor="#b0603f" stopOpacity="0.35" />
+        </linearGradient>
+        {/* Speckles of the page show through the ink. */}
+        <filter id={`${id}grain`} x="0" y="0" width="100%" height="100%">
+          <feTurbulence type="fractalNoise" baseFrequency="1.4" numOctaves="3" stitchTiles="stitch" />
+          <feColorMatrix values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 -2.4 2.05" />
+          <feComposite in="SourceGraphic" operator="in" />
+        </filter>
+      </defs>
+      <text x="1" y="108" textLength="558" lengthAdjust="spacingAndGlyphs" fill={`url(#${id}ink)`} opacity="0.88" filter={`url(#${id}grain)`} className="text-[140px] font-black tracking-[-0.045em]">
+        Siddharth
+      </text>
+    </svg>
+  );
+}
 
-// One line to close every page, on the same column as the content.
+// The close of every page: the name, stuck to the bottom edge, and nothing else.
 export default function Footer() {
-  const visits = useVisits();
-  const [open, setOpen] = useState(false);
-  const [mounted, setMounted] = useState(false);
-  const close = useCallback(() => setOpen(false), []);
+  // Nothing is shown for it, but the visit is still counted.
+  useVisits();
 
   return (
-    <footer className="border-t border-border-studio">
-      <div className="mx-auto flex min-h-20 max-w-3xl flex-wrap items-center justify-center gap-x-6 text-center px-5 py-3 font-mono text-xs text-text-secondary md:px-8">
-        <p>
-          © {new Date().getFullYear()} {SITE.name}
-        </p>
-        {visits !== null && (
-          <p aria-live="polite">
-            <button
-              type="button"
-              onPointerEnter={loadDialog}
-              onFocus={loadDialog}
-              onClick={() => {
-                setMounted(true);
-                setOpen(true);
-              }}
-              aria-haspopup="dialog"
-              className="group inline-flex min-h-11 items-center gap-1.5 transition-colors hover:text-text-primary"
-            >
-              <FiGlobe className="size-3.5 transition-transform duration-500 group-hover:rotate-[160deg]" aria-hidden />
-              <span className="underline decoration-text-primary/25 underline-offset-4 group-hover:decoration-current">
-                <span className="text-text-primary">{visits.toLocaleString("en-IN")}</span> {visits === 1 ? "visitor" : "visitors"}
-              </span>
-            </button>
-          </p>
-        )}
-      </div>
-      {/* On the body, so the dialog keeps the page's own theme. */}
-      {mounted &&
-        createPortal(
-          <Suspense fallback={null}>
-            <VisitorsDialog open={open} onClose={close} />
-          </Suspense>,
-          document.body,
-        )}
+    <footer className="overflow-hidden px-3 pt-6 md:px-6">
+      <motion.div
+        className="relative isolate mx-auto max-w-[1400px] select-none"
+        initial={{ y: "60%" }}
+        whileInView={{ y: "0%" }}
+        viewport={{ once: true }}
+        transition={{ duration: 0.9, ease: [0.22, 1, 0.36, 1] }}
+      >
+        <Wordmark />
+      </motion.div>
     </footer>
   );
 }

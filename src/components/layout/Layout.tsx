@@ -1,27 +1,13 @@
-import { useEffect, useState } from "react";
 import { useLocation, useOutlet } from "react-router";
 import { AnimatePresence } from "motion/react";
 import Header from "./Header";
 import Footer from "./Footer";
 import PageTransition from "./PageTransition";
-import FaviconSync from "./FaviconSync";
-import CommandPalette from "./CommandPalette";
+import AskAI from "./AskAI";
 
 export default function Layout() {
-  const [palette, setPalette] = useState(false);
   const { pathname } = useLocation();
   const outlet = useOutlet();
-
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
-        e.preventDefault();
-        setPalette((o) => !o);
-      }
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, []);
 
   return (
     <>
@@ -37,17 +23,19 @@ export default function Layout() {
       >
         Skip to content
       </a>
-      <FaviconSync />
-      <Header onOpenPalette={() => setPalette(true)} />
+      <Header />
       <main id="main" className="min-h-[70dvh]">
         {/* Old page fades out, then the new one rises in (and sets the scroll position). */}
         <AnimatePresence mode="wait">
           <PageTransition key={pathname}>{outlet}</PageTransition>
         </AnimatePresence>
       </main>
-      {/* The home page renders its own, inside the sunset. */}
+      {/* The home page closes with its contact block, which carries the same sign-off. */}
       {pathname !== "/" && <Footer />}
-      <CommandPalette open={palette} onClose={() => setPalette(false)} />
+      {/* The name ends flush with the page; only the project pages' phone bar needs room under it. */}
+      {pathname.startsWith("/projects/") && <div aria-hidden className="h-[calc(4.5rem+env(safe-area-inset-bottom))] md:hidden" />}
+      {/* Project pages on phones already have their own bar down there. */}
+      <AskAI className={pathname.startsWith("/projects/") ? "max-md:hidden" : undefined} />
     </>
   );
 }

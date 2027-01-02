@@ -10,7 +10,7 @@ export type Segment = string | { label: string; go: Scene; primary?: boolean } |
 type Project = { slug: string; name: string; icon?: string };
 
 const bolbhai: Project = { slug: "bolbhai", name: "BolBhai", icon: "/project-icons/bolbhai.png" };
-const bsdk: Project = { slug: "bsdk", name: "BSDK", icon: "/project-icons/bsdk.png" };
+const bsdk: Project = { slug: "bsdk", name: "BotSDK", icon: "/project-icons/bsdk.png" };
 const mewClaw: Project = { slug: "mew-claw", name: "Mew-Claw" };
 
 export const SCENES: Record<Scene, { lines: Segment[][]; say: string; caption: string; project?: Project }> = {
@@ -28,7 +28,7 @@ export const SCENES: Record<Scene, { lines: Segment[][]; say: string; caption: s
   docs: {
     lines: [["Agents, doc chat"], ["and voice apps."]],
     say: "Agents, doc chat and voice apps.",
-    caption: "BSDK adds an AI chat to any site that answers from your own documents.",
+    caption: "BotSDK adds an AI chat to any site that answers from your own documents.",
     project: bsdk,
   },
   ask: {
@@ -53,6 +53,6 @@ export const SCENES: Record<Scene, { lines: Segment[][]; say: string; caption: s
 
 export const JOBS: { scene: Scene; text: string; hint: string }[] = [
   { scene: "bill", text: "Two rice, one oil", hint: "Speak an order to BolBhai" },
-  { scene: "docs", text: "What does he build?", hint: "Ask BSDK a question" },
+  { scene: "docs", text: "What does he build?", hint: "Ask BotSDK a question" },
   { scene: "ask", text: "Delete the old logs", hint: "Tell Mew-Claw to act" },
 ];

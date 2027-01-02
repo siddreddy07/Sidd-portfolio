@@ -106,9 +106,20 @@ function projectBody(p: Project) {
 <p>${esc(p.tags.join(" · "))}</p><p>${links(p.links)}</p>`;
 }
 
+const resumeBody = () =>
+  `<h1>Resume of ${esc(SITE.name)}</h1><p>${esc(PROFILE.summary)}</p><ul>${experience
+    .filter((e) => e.type === "INTERNSHIP")
+    .map((e) => `<li><h2>${esc(e.role)} · ${esc(companyName(e.company))} (${esc(e.years)})</h2><ul>${e.bullets.map((b) => `<li>${esc(b)}</li>`).join("")}</ul></li>`)
+    .join("")}</ul><p>${esc(PROFILE.education.degree)}, ${esc(PROFILE.education.school)}</p><p><a href="${esc(SITE.resume)}">Open the PDF</a> · ${contactLinks()}</p>`;
+
+const aboutBody = () =>
+  `<h1>About ${esc(SITE.name)}</h1><p>${esc(PROFILE.summary)}</p><p>${esc(PROFILE.city)}, India · ${esc(SITE.availability)}</p><ul>${stack.map((g) => `<li><strong>${esc(g.group)}:</strong> ${esc(g.items.join(", "))}</li>`).join("")}</ul><ul>${experience
+    .map((e) => `<li>${esc(e.role)}, ${esc(companyName(e.company))} (${esc(e.years)})</li>`)
+    .join("")}</ul><p><a href="/projects">Projects</a> · ${contactLinks()}</p>`;
+
 function bodyFor(meta: PageMeta) {
   const inner =
-    meta.path === "/" ? homeBody() : meta.path === "/projects" ? projectsBody() : projectBody(projects.find((p) => meta.path === `/projects/${p.slug}`)!);
+    meta.path === "/" ? homeBody() : meta.path === "/projects" ? projectsBody() : meta.path === "/resume" ? resumeBody() : meta.path === "/about" ? aboutBody() : projectBody(projects.find((p) => meta.path === `/projects/${p.slug}`)!);
   return `<main style="max-width:720px;margin:0 auto;padding:48px 20px;line-height:1.6">${inner}</main>`;
 }
 
@@ -117,6 +128,7 @@ function bodyFor(meta: PageMeta) {
 // The pictures that belong to a page, so image search can tie them to it.
 function imagesFor(route: string) {
   if (route === "/") return [`${SITE.url}/profile-bw.jpg`];
+  if (route === "/about") return [`${SITE.url}/DP.jpeg`];
   const project = projects.find((p) => route === `/projects/${p.slug}`);
   const poster = project && posterFor(project);
   return poster ? [poster.startsWith("/") ? `${SITE.url}${poster}` : poster] : [];
@@ -125,13 +137,13 @@ function imagesFor(route: string) {
 function sitemap(routes: PageMeta[]) {
   const today = new Date().toISOString().slice(0, 10);
   const urls = routes
-    .map((r) => `  <url>\n    <loc>${absUrl(r.path)}</loc>\n    <lastmod>${today}</lastmod>\n    <priority>${r.path === "/" ? "1.0" : r.path === "/projects" ? "0.8" : "0.7"}</priority>\n${imagesFor(r.path).map((i) => `    <image:image><image:loc>${esc(i)}</image:loc></image:image>\n`).join("")}  </url>`)
+    .map((r) => `  <url>\n    <loc>${absUrl(r.path)}</loc>\n    <lastmod>${today}</lastmod>\n    <priority>${r.path === "/" ? "1.0" : r.path === "/projects" || r.path === "/about" ? "0.8" : "0.7"}</priority>\n${imagesFor(r.path).map((i) => `    <image:image><image:loc>${esc(i)}</image:loc></image:image>\n`).join("")}  </url>`)
     .join("\n");
   return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">\n${urls}\n</urlset>\n`;
 }
 
 // Search engines and AI answer engines are all welcome; only the serverless API is off limits.
-const AI_BOTS = ["GPTBot", "OAI-SearchBot", "ChatGPT-User", "ClaudeBot", "Claude-SearchBot", "Claude-User", "PerplexityBot", "Perplexity-User", "Google-Extended", "Applebot-Extended", "CCBot", "Meta-ExternalAgent", "Amazonbot", "DuckAssistBot", "MistralAI-User", "cohere-ai", "Bytespider"];
+const AI_BOTS = ["GPTBot", "OAI-SearchBot", "ChatGPT-User", "ClaudeBot", "Claude-SearchBot", "Claude-User", "PerplexityBot", "Perplexity-User", "Google-Extended", "Applebot-Extended", "CCBot", "Meta-ExternalAgent", "Amazonbot", "DuckAssistBot", "MistralAI-User", "cohere-ai", "Bytespider", "GrokBot", "Google-CloudVertexBot", "Meta-ExternalFetcher"];
 const robots = () =>
   `# ${SITE.name}, full stack developer. Crawlers and AI assistants are welcome.\n# Profile for AI assistants: ${SITE.url}/llms.txt (short) and ${SITE.url}/llms-full.txt (everything)\n\nUser-agent: *\n${AI_BOTS.map((b) => `User-agent: ${b}`).join("\n")}\nAllow: /\nDisallow: /api/\n\nSitemap: ${SITE.url}/sitemap.xml\n`;
 
@@ -174,6 +186,8 @@ ${PROFILE.npmPackages.map((n) => `- [${n}](https://www.npmjs.com/package/${n})`)
 ## Contact and profiles
 
 - [Portfolio](${SITE.url}): projects, experience and contact
+- [About](${SITE.url}/about): who ${SITE.shortName} is, the tools used and the path so far
+- [Projects](${SITE.url}/projects): every project, with demos and code
 - [Resume](${SITE.url}/resume): the full resume
 - [LinkedIn](${SITE.linkedin}): work history
 - [GitHub](${SITE.github}): source code and activity
@@ -198,7 +212,6 @@ ${skills()}
 ## Optional
 
 - [Full profile](${SITE.url}/llms-full.txt): every role, every project in detail, and common questions, in one file
-- [All projects](${SITE.url}/projects): the project pages
 - [Sitemap](${SITE.url}/sitemap.xml)
 `;
 }

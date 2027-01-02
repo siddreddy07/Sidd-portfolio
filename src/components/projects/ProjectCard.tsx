@@ -1,121 +1,66 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Link } from "react-router";
-import { useReducedMotion } from "motion/react";
 import type { Project } from "../../types";
-import { posterFor, tintFor, videoFor } from "../../lib/media";
-import { cn } from "../../lib/utils";
+import { videoFor } from "../../lib/media";
 import { actionLinks } from "../../lib/projectLinks";
-import { TextAnimate } from "../ui/TextAnimate";
-import { PopItem, PopList } from "../ui/PopList";
+import { takeOff, useLanding } from "./flight";
+import LinkPill from "./LinkPill";
+import Screen from "./Screen";
+import { PlayIcon } from "./ui";
 
-const chip = "rounded-md border border-border-studio px-2 py-0.5 font-mono text-xs text-text-secondary transition-colors hover:border-text-secondary hover:text-text-primary";
-const linkClass = "group/link inline-flex items-center gap-1 font-mono text-xs uppercase tracking-widest text-text-secondary transition-colors hover:text-text-primary";
-const arrow = "transition-transform group-hover/link:-translate-y-0.5 group-hover/link:translate-x-0.5";
+/** A large picture, the name and one line. Everything else lives on the case page. */
+export default function ProjectCard({ project: p, eager = false, big = false }: { project: Project; eager?: boolean; big?: boolean }) {
+  // Coming back from its case page, the picture lands here.
+  const media = useLanding<HTMLDivElement>(p.slug, true);
+  const [playing, setPlaying] = useState(false);
+  const page = `/projects/${p.slug}`;
 
-export function statusOf(p: Project): string {
-  if (p.slug === "bsdk") return "Featured";
-  if (p.links.some((l) => /live/i.test(l.label))) return "Live";
-  return "Open source";
-}
-
-function isNew(p: Project): boolean {
-  return !!p.newUntil && Date.now() <= new Date(`${p.newUntil}T23:59:59`).getTime();
-}
-
-export default function ProjectCard({ project: p, noVideo = false }: { project: Project; noVideo?: boolean }) {
-  const [hovering, setHovering] = useState(false);
-  const reduce = useReducedMotion();
-  const poster = posterFor(p);
-  const video = reduce || noVideo ? null : videoFor(p);
-  const external = actionLinks(p).filter((l) => l.kind !== "other");
-  const tint = tintFor(p);
+  // A demo scrolled out of sight stops.
+  useEffect(() => {
+    if (!playing || !media.current) return;
+    const seen = new IntersectionObserver(([e]) => !e.isIntersecting && setPlaying(false));
+    seen.observe(media.current);
+    return () => seen.disconnect();
+  }, [playing, media]);
 
   return (
-    <article className="group flex flex-col overflow-hidden rounded-2xl border border-border-studio bg-surface-studio transition-all duration-300 hover:-translate-y-1 hover:border-text-secondary hover:shadow-[0_24px_48px_-28px_rgba(0,0,0,0.5)]">
-      <Link
-        to={`/projects/${p.slug}`}
-        className="block"
-        onMouseEnter={() => setHovering(true)}
-        onMouseLeave={() => setHovering(false)}
-        onFocus={() => setHovering(true)}
-        onBlur={() => setHovering(false)}
-        aria-label={`${p.name}: ${p.slug === "bsdk" ? "read case study" : "view project"}`}
-      >
-        {/* Backdrop with the screenshot floating in it, cropped at the bottom edge */}
-        <div className="relative aspect-[16/9] overflow-hidden sm:aspect-[16/10]" style={{ background: `color-mix(in srgb, ${tint} 30%, var(--surface))` }}>
-          {isNew(p) && <span className="new-ribbon font-mono text-[11px] font-bold uppercase tracking-[0.22em]"><span>New</span></span>}
-          <div className="absolute inset-x-[9%] bottom-0 top-[11%] overflow-hidden rounded-t-xl border border-b-0 border-border-studio bg-bg-studio shadow-[0_18px_40px_-14px_rgba(0,0,0,0.55)] transition-transform duration-500 ease-out group-hover:-translate-y-1.5 group-hover:scale-[1.025]">
-            {poster ? (
-              <img src={poster} alt="" loading="lazy" className="absolute inset-0 h-full w-full object-cover object-top" />
-            ) : (
-              <div className="absolute inset-0 flex flex-col justify-between p-5">
-                <span className="font-mono text-xs text-text-secondary">{p.num}</span>
-                <span className="font-display text-4xl leading-none sm:text-5xl">{p.name}</span>
-              </div>
-            )}
-            {hovering && video && (
-              <video src={video} poster={poster ?? undefined} autoPlay muted loop playsInline className="absolute inset-0 h-full w-full object-cover object-top" />
-            )}
-          </div>
+    // One box, all of it the way into the case page: the name's link is stretched over the card, and the demo button and
+    // outside links sit above it.
+    <article className="group relative flex h-full min-w-0 flex-col overflow-hidden rounded-2xl bg-surface-studio transition-[scale] duration-150 ease-out has-[h2_a:active]:scale-[0.99]">
+      <div ref={media} className={`relative overflow-hidden lg:aspect-[16/10] ${big ? "aspect-[16/9] md:aspect-[5/2]" : "aspect-[4/3]"}`}>
+        <span className="block size-full transition-transform duration-500 ease-[cubic-bezier(0.23,1,0.32,1)] motion-safe:[@media(hover:hover)]:group-hover:scale-[1.035]">
+          <Screen project={p} playing={playing} eager={eager} />
+        </span>
+        {videoFor(p) && (
+          <span className="pointer-events-none absolute inset-0 z-10 grid place-items-center">
+            <button
+              type="button"
+              onClick={() => setPlaying((on) => !on)}
+              aria-pressed={playing}
+              aria-label={`${playing ? "Stop" : "Play"} ${p.name} demo`}
+              className={`glass-clear pointer-events-auto grid size-10 cursor-pointer lg:size-14 place-items-center rounded-full transition-[scale,opacity] duration-200 ease-out active:scale-95 ${
+                // While it plays, the button keeps out of the way until you reach for it.
+                playing ? "opacity-0 focus-visible:opacity-100 [@media(hover:hover)]:group-hover:opacity-100" : ""
+              }`}
+            >
+              {playing ? <span aria-hidden className="size-3.5 rounded-[3px] bg-current" /> : <PlayIcon />}
+            </button>
+          </span>
+        )}
+      </div>
+      <div className="flex min-w-0 flex-1 flex-col p-2.5 md:p-3 lg:p-5">
+        <h2 className={`font-medium leading-tight tracking-tight lg:text-[1.375rem] ${big ? "text-lg md:text-xl" : "text-[15px] md:text-base"}`}>
+          <Link to={page} onClick={(e) => takeOff(p.slug, e, media.current)} className="after:absolute after:inset-0 after:rounded-2xl">
+            {p.name}
+          </Link>
+        </h2>
+        <p className="mt-1 line-clamp-2 min-h-[2.75em] text-pretty text-xs leading-snug text-text-secondary md:text-[13px] lg:min-h-[3em] lg:text-[15px] lg:leading-normal">{p.descriptor}</p>
+        <div className="mt-auto flex flex-wrap gap-1.5 pt-2 lg:gap-2 lg:pt-3">
+          {actionLinks(p).map((l) => (
+            <LinkPill key={l.url} link={l} project={p.name} />
+          ))}
         </div>
-
-        <div className="px-5 pt-5">
-          <div className="flex items-center justify-between gap-3">
-            <div className="flex min-w-0 items-center gap-3">
-              <TextAnimate
-                as="h3"
-                by="text"
-                animation="blurInUp"
-                className="min-w-0 overflow-hidden text-xl font-semibold tracking-tight"
-                segmentClassName="max-w-full truncate align-bottom"
-              >
-                {p.name}
-              </TextAnimate>
-              <TextAnimate
-                as="span"
-                by="text"
-                animation="scaleUp"
-                delay={0.1}
-                className="shrink-0 rounded-full bg-bg-studio px-2.5 py-1 font-mono text-[10px] uppercase tracking-widest text-text-secondary"
-              >
-                {statusOf(p)}
-              </TextAnimate>
-            </div>
-            <TextAnimate as="span" by="text" animation="fadeIn" delay={0.1} className="shrink-0 font-mono text-xs text-text-secondary">
-              {p.year}
-            </TextAnimate>
-          </div>
-          <TextAnimate
-            as="p"
-            by="word"
-            animation="blurIn"
-            duration={0.6}
-            delay={0.15}
-            className="mt-3 line-clamp-2 text-[15px] leading-relaxed text-text-secondary sm:line-clamp-3"
-          >
-            {p.desc}
-          </TextAnimate>
-        </div>
-      </Link>
-
-      <PopList className="flex flex-wrap gap-1.5 px-5 pt-4">
-        {p.tags.slice(0, 5).map((t, i) => (
-          <PopItem key={t} className={cn(i >= 3 && "hidden sm:block")}>
-            <span className={chip}>{t}</span>
-          </PopItem>
-        ))}
-      </PopList>
-
-      <ul className="mt-auto flex flex-wrap gap-x-5 gap-y-2 px-5 pb-5 pt-5">
-        {external.map((l) => (
-          <li key={l.url}>
-            <a href={l.url} target="_blank" rel="noreferrer" className={linkClass}>
-              {l.label}
-              <span aria-hidden className={arrow}>↗</span>
-            </a>
-          </li>
-        ))}
-      </ul>
+      </div>
     </article>
   );
 }
