@@ -52,14 +52,10 @@ export default function Hero() {
         <LocalTime />
       </div>
 
-      {/* Below lg the photo is a pill beside the words; from lg it overlaps the banner instead. */}
-      <div className={`flex items-center gap-3 lg:col-start-2 lg:row-start-2 lg:block ${enter}`}>
-        <h1 className="min-w-0 flex-1 max-w-[26ch] text-balance text-[clamp(1.75rem,3.6vw,2.75rem)] font-medium leading-[1.14] tracking-[-0.025em] text-text-primary">
-          I’m Siddharth Reddy.{" "}
-          <span className="text-text-secondary/70">I build AI that does the work.</span>
-        </h1>
-        <img src="/DP.jpeg" alt="Siddharth Reddy" width={80} height={128} className="h-28 w-[4.5rem] shrink-0 rounded-full border-4 border-surface-studio object-cover shadow-lg sm:h-36 sm:w-24 lg:hidden" />
-      </div>
+      <h1 className={`max-w-[26ch] text-balance text-[clamp(1.75rem,3.6vw,2.75rem)] font-medium leading-[1.14] tracking-[-0.025em] text-text-primary lg:col-start-2 lg:row-start-2 ${enter}`}>
+        I’m Siddharth Reddy.{" "}
+        <span className="text-text-secondary/70">I build AI that does the work.</span>
+      </h1>
 
       <div className={`relative z-10 flex flex-col gap-5 delay-100 lg:col-start-1 lg:row-start-2 lg:-mt-24 lg:pl-3 ${enter}`}>
       <div className="hidden lg:block">
